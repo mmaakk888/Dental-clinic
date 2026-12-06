@@ -188,10 +188,10 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     if (appointments.length > 0) {
       appointments.filter(a => (a.fileNo === patient.id || a.patientId === patient.id) && a.status === 'attended' && a.date <= clinicToday()).forEach(a => dates.push(a.date));
     }
-    if (dates.length === 0) return patient.firstVisit || '—';
+    if (dates.length === 0) return '';
     dates.sort();
     return dates[dates.length - 1];
-  }, [patient.sessions, appointments, patient.id, patient.firstVisit]);
+  }, [patient.sessions, appointments, patient.id]);
 
   const treatedTeethCount = useMemo(() => {
     const toothSet = new Set<string>();
@@ -736,7 +736,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
             <div className="patient-file-meta">
               <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{patient.age} سنة{patientGender && ` · ${patientGender}`}</span>
               {patient.mobile && <span className="patient-file-phone"><Phone aria-hidden="true" /><bdi dir="ltr">{patient.mobile}</bdi></span>}
-              <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate}</bdi></span>
+              <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate || 'لا توجد زيارات'}</bdi></span>
             </div>
           </div>
         </div>
