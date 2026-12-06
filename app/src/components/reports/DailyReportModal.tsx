@@ -9,6 +9,8 @@ import { localDateISO } from '../appointments/appointmentScheduling';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { normalizePaymentSearch } from '../../utils/homePayment';
 import '../common/ActionDialog.css';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface DailyReportModalProps {
   isOpen: boolean;
@@ -195,10 +197,9 @@ export const DailyReportModal: React.FC<DailyReportModalProps> = ({
           {effectiveRange === 'custom' && (
             <div className="flex items-center gap-2">
               <label className="text-xs font-bold text-slate-600">اختر التاريخ:</label>
-              <input
-                type="date"
+              <DateField
                 value={customDate}
-                onChange={(e) => setCustomDate(e.target.value)}
+                onChange={(iso: string) => setCustomDate(iso)}
                 className="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -377,7 +378,7 @@ export const DailyReportModal: React.FC<DailyReportModalProps> = ({
                         </td>
 
                         <td className="p-2.5 font-mono text-[11px] text-slate-500">
-                          {row.date} ({row.time})
+                          {formatDateDMY(row.date)} ({row.time})
                         </td>
 
                         <td className="p-2.5 font-bold text-slate-800 max-w-xs truncate">

@@ -35,6 +35,7 @@ import { createPatientDirectoryIndex, normalizeDirectoryDigits, searchPatientDir
 import { createPatientRegistrationIndex, findPatientRegistrationMatches, getNextPatientFileNo } from '../../utils/patientRegistration';
 import './patientDirectory.css';
 import {isTreatmentOngoing} from '../../utils/clinicalWorkflow';
+import DateField from '../common/DateField';
 
 const clinicDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const clinicToday = () => clinicDateFormatter.format(new Date());
@@ -699,11 +700,10 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
             <form onSubmit={handleSaveQuickAppt} className="space-y-3"><fieldset disabled={saving} className="contents">
               <div>
                 <label htmlFor="patient-quick-appointment-date" className="block text-sm font-bold text-slate-700 mb-1">تاريخ الموعد</label>
-                <input
+                <DateField
                   id="patient-quick-appointment-date"
-                  type="date"
                   value={quickApptDate}
-                  onChange={e => setQuickApptDate(e.target.value)}
+                  onChange={(iso: string) => setQuickApptDate(iso)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold"
                   required
                 />

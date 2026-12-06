@@ -10,6 +10,7 @@ import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { useDialogCloseGuard } from '../common/useDialogCloseGuard';
 import { invoiceFinancialDraft } from '../../utils/invoiceFinancialDraft';
 import '../common/ActionDialog.css';
+import DateField from '../common/DateField';
 
 interface InvoiceOcrModalProps {
   isOpen: boolean;
@@ -586,10 +587,9 @@ export const InvoiceOcrModal: React.FC<InvoiceOcrModalProps> = ({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">تاريخ الفاتورة</label>
-                    <input
-                      type="date"
+                    <DateField
                       value={invoiceDate}
-                      onChange={e => setInvoiceDate(e.target.value)}
+                      onChange={(iso: string) => setInvoiceDate(iso)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-bold"
                     />
                   </div>

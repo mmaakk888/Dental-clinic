@@ -8,6 +8,8 @@ import { appointmentTimeMinutes, isValidAppointmentDate } from '../appointments/
 import type { CampaignRecipient } from '../../utils/campaigns';
 import {useAppointmentDialog} from '../appointments/useAppointmentDialog';
 import {useDialogDraftClose} from '../common/useDialogCloseGuard';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface CommonProps {
   key?: string;
@@ -69,7 +71,7 @@ function WhatsAppComposerBody(props: Props) {
     ...Object.fromEntries(Object.entries(extraMessageTemplates).map(([key, value]) => [key, value.title])) };
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const appts = patient ? appointments.filter(a => (a.patientId === patient.id || a.fileNo === patient.id) && !['cancelled', 'no_show', 'apologized', 'attended'].includes(a.status) && a.date >= today)
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)) : [];
+    .sort((a, b) => `${formatDateDMY(a.date)} ${a.time}`.localeCompare(`${formatDateDMY(b.date)} ${b.time}`)) : [];
   const selected = appts.find(a => a.id === appointmentId);
   const activeDate = selected?.date || (appointmentId === 'manual' ? date : '');
   const activeTime = selected?.time || (appointmentId === 'manual' ? time : '');
@@ -112,7 +114,7 @@ function WhatsAppComposerBody(props: Props) {
       {!campaign && <label className="block text-sm font-bold">نوع الرسالة<select value={template} onChange={e => { setTemplate(e.target.value); setEdited(null); }} className="block w-full border rounded-xl p-3 mt-1">{Object.entries(options).map(([key, title]) => <option key={key} value={key}>{title}</option>)}</select></label>}
       {needsDate && <div className="space-y-2">
         <label className="block text-sm">الموعد<select value={appointmentId} onChange={e => { setAppointmentId(e.target.value); setEdited(null); }} className="block border rounded-xl p-3 w-full"><option value="manual">تحديد موعد يدوياً</option>{appts.map(a => <option key={a.id} value={a.id}>{formatArabicDate(a.date)} — {format12HourAr(a.time)}</option>)}</select></label>
-        {appointmentId === 'manual' && <div className="grid grid-cols-2 gap-2"><input aria-label="تاريخ الموعد" type="date" value={date} onChange={e => { setDate(e.target.value); setEdited(null); }} className="border rounded-xl p-3 min-w-0" /><input aria-label="وقت الموعد" type="time" value={time} onChange={e => { setTime(e.target.value); setEdited(null); }} className="border rounded-xl p-3 min-w-0" /></div>}
+        {appointmentId === 'manual' && <div className="grid grid-cols-2 gap-2"><DateField aria-label="تاريخ الموعد" value={date} onChange={(iso: string) => { setDate(iso); setEdited(null); }} className="border rounded-xl p-3 min-w-0" /><input aria-label="وقت الموعد" type="time" value={time} onChange={e => { setTime(e.target.value); setEdited(null); }} className="border rounded-xl p-3 min-w-0" /></div>}
       </div>}
       <label className="block text-sm font-bold">نص الرسالة<textarea rows={7} value={message} onChange={e => setEdited(e.target.value)} className="block w-full border rounded-xl p-3 mt-1 font-normal" /></label>
       <label className="block text-sm">رابط اختياري<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://" className="block w-full border rounded-xl p-3" dir="ltr" /></label>

@@ -39,6 +39,8 @@ import { appointmentTimeMinutes, findAppointmentConflicts, isValidAppointmentDat
 import '../patients/patientDirectory.css';
 import './patientFile.css';
 import './patientTimeline.css';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 const clinicToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const sessionBalance = (session: Session) => Math.max(0, sumFinancialAmounts([session.amount, -(session.discount || 0), -getSessionCollected(session)]));
@@ -158,7 +160,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   const sessionNumbers = useMemo(()=>new Map(numberedSessions.map(r=>[r.session.id,r.number])),[numberedSessions]);
   const visibleSessions = useMemo(()=>{
     const query=sessionQuery.trim().toLocaleLowerCase('ar');
-    const rows=numberedSessions.filter(({session:s,number})=>`${number} ${s.type} ${s.date} ${s.toothLabel||''} ${(s.services||[]).map(i=>i.name).join(' ')}`.toLocaleLowerCase('ar').includes(query));
+    const rows=numberedSessions.filter(({session:s,number})=>`${number} ${s.type} ${formatDateDMY(s.date)} ${s.toothLabel||''} ${(s.services||[]).map(i=>i.name).join(' ')}`.toLocaleLowerCase('ar').includes(query));
     return sessionOrder==='latest'?[...rows].reverse():rows;
   },[numberedSessions,sessionQuery,sessionOrder]);
   const receiptTimeline = useMemo(()=>canRevealRemainingBalance?patientReceiptTimeline(patient):[],[patient,canRevealRemainingBalance]);
@@ -217,8 +219,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     return appointments
       .filter(a => a.fileNo === patient.id || a.patientId === patient.id)
       .sort((a, b) => {
-        const dateTimeA = `${a.date}T${a.time}`;
-        const dateTimeB = `${b.date}T${b.time}`;
+        const dateTimeA = `${formatDateDMY(a.date)}T${a.time}`;
+        const dateTimeB = `${formatDateDMY(b.date)}T${b.time}`;
         return dateTimeA.localeCompare(dateTimeB);
       });
   }, [appointments, patient.id]);
@@ -873,7 +875,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                           >
                             <div className="patient-tooth-service-description">
                               <strong>{getSessionToothProcedure(s, selectedToothId)}</strong>
-                              <time dateTime={s.date}><Calendar aria-hidden="true" /><bdi>{s.date}</bdi></time>
+                              <time dateTime={formatDateDMY(s.date)}><Calendar aria-hidden="true" /><bdi>{formatDateDMY(s.date)}</bdi></time>
                             </div>
 
                             <div className="patient-tooth-service-balance">
@@ -945,7 +947,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                   </span>
                                 )}
                               </div>
-                              <time className="patient-session-date" dateTime={s.date}><Calendar aria-hidden="true" /> <bdi>{s.date}</bdi></time>
+                              <time className="patient-session-date" dateTime={s.date}><Calendar aria-hidden="true" /> <bdi>{formatDateDMY(s.date)}</bdi></time>
                             </div>
 
                             {/* Action & Meter */}
@@ -1010,7 +1012,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                       key={p.id || pIdx}
                                       className="patient-session-receipt"
                                     >
-                                      <span>دفعة بتاريخ <bdi>{p.date}</bdi>{p.voidedAt ? ' — ملغاة' : ''}</span>
+                                      <span>دفعة بتاريخ <bdi>{formatDateDMY(p.date)}</bdi>{p.voidedAt ? ' — ملغاة' : ''}</span>
                                       <bdi className={p.voidedAt ? 'text-slate-500 line-through' : 'text-emerald-800'}>{maskMoney(p.amount)}</bdi>
                                     </div>
                                   ))}
@@ -1090,7 +1092,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                           <div className="space-y-1 min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-extrabold text-slate-900 text-sm">
-                                📅 {appt.date} ({appt.time})
+                                📅 {formatDateDMY(appt.date)} ({appt.time})
                               </span>
                               {appt.note && (
                                 <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">
@@ -1188,7 +1190,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               </div>
 
               <p className="text-sm text-slate-600">الملخص أعلى الملف يجمع حساب المريض كله. هنا تفاصيل كل جلسة ودفعاتها، دون تكلفة المعمل.</p>
-              {canRevealRemainingBalance && <section className="patient-receipt-timeline" aria-label="سجل كل دفعات المريض"><h4>سجل التحصيلات المؤرخة</h4><p>دفعة الخدمة مرتبطة بجلستها. الدفعة العامة تخص الحساب كله ولا تُحسب مرة ثانية ضمن جلسة.</p>{!receiptTimeline.length?<p>لم يُسجل أي تحصيل بعد. تسجيل خدمة أو كشف لا يعني تحصيل قيمته.</p>:receiptTimeline.slice(0,receiptLimit).map(row=><article key={`${row.scope}:${row.id}`} className={row.voided?'is-voided':''}><div><strong>{row.scope==='session'?`جلسة ${row.sessionNumber} · ${row.title}`:row.title}</strong><small>{row.voided?'إيصال ملغى — غير محتسب':row.historical?'رصيد مدفوع تاريخي محفوظ':row.scope==='session'?'دفعة مرتبطة بالخدمة':'دفعة عامة مستقلة'}</small></div><time dateTime={row.date}><bdi dir="ltr">{row.date}</bdi></time><bdi>{maskMoney(row.amount)}</bdi></article>)}{receiptTimeline.length>receiptLimit&&<button type="button" className="patient-session-details-button" onClick={()=>setReceiptLimit(n=>n+15)}>عرض دفعات أقدم</button>}</section>}
+              {canRevealRemainingBalance && <section className="patient-receipt-timeline" aria-label="سجل كل دفعات المريض"><h4>سجل التحصيلات المؤرخة</h4><p>دفعة الخدمة مرتبطة بجلستها. الدفعة العامة تخص الحساب كله ولا تُحسب مرة ثانية ضمن جلسة.</p>{!receiptTimeline.length?<p>لم يُسجل أي تحصيل بعد. تسجيل خدمة أو كشف لا يعني تحصيل قيمته.</p>:receiptTimeline.slice(0,receiptLimit).map(row=><article key={`${row.scope}:${row.id}`} className={row.voided?'is-voided':''}><div><strong>{row.scope==='session'?`جلسة ${row.sessionNumber} · ${row.title}`:row.title}</strong><small>{row.voided?'إيصال ملغى — غير محتسب':row.historical?'رصيد مدفوع تاريخي محفوظ':row.scope==='session'?'دفعة مرتبطة بالخدمة':'دفعة عامة مستقلة'}</small></div><time dateTime={formatDateDMY(row.date)}><bdi dir="ltr">{formatDateDMY(row.date)}</bdi></time><bdi>{maskMoney(row.amount)}</bdi></article>)}{receiptTimeline.length>receiptLimit&&<button type="button" className="patient-session-details-button" onClick={()=>setReceiptLimit(n=>n+15)}>عرض دفعات أقدم</button>}</section>}
 
               {/* View Details Toggle Button */}
               <div className="pt-2">
@@ -1212,7 +1214,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                         key={s.id}
                         className="patient-file-finance-row"
                       >
-                        <header><div><strong>جلسة {number} · {s.type}</strong><small>{s.toothLabel || 'خدمة عامة'}</small></div><time dateTime={s.date}><bdi dir="ltr">{s.date}</bdi></time></header>
+                        <header><div><strong>جلسة {number} · {s.type}</strong><small>{s.toothLabel || 'خدمة عامة'}</small></div><time dateTime={formatDateDMY(s.date)}><bdi dir="ltr">{formatDateDMY(s.date)}</bdi></time></header>
                         <dl>
                           <div><dt>بعد الخصم</dt><dd><bdi>{maskMoney(Math.max(0, s.amount - (s.discount || 0)))}</bdi></dd></div>
                           <div><dt>المدفوع</dt><dd><bdi>{maskMoney(getSessionCollected(s))}</bdi></dd></div>
@@ -1462,12 +1464,11 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   تاريخ الإجراء
                 </label>
-                <input
+                <DateField
                   id="input-service-date"
-                  type="date"
                   required
                   value={serviceDate}
-                  onChange={e => setServiceDate(e.target.value)}
+                  onChange={(iso: string) => setServiceDate(iso)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:border-[#0f3d3e]"
                 />
               </div>
@@ -1576,12 +1577,11 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الخدمة
                   </label>
-                  <input
+                  <DateField
                     id="input-service-date"
-                    type="date"
                     required
                     value={serviceDate}
-                    onChange={e => setServiceDate(e.target.value)}
+                    onChange={(iso: string) => setServiceDate(iso)}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:border-[#0f3d3e]"
                   />
                 </div>
@@ -1643,11 +1643,11 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 >
                   {[...numberedSessions].reverse().map(({session:s,number}) => (
                     <option key={s.id} value={s.id} disabled={canRevealRemainingBalance && getPatientSessionReceiptLimit(patient,s)<=0}>
-                      جلسة {number} · {s.date} · {s.type} ({s.toothLabel || 'عام'}){getPatientCollectionPresentation(patient, s, canRevealRemainingBalance).optionSuffix}
+                      جلسة {number} · {formatDateDMY(s.date)} · {s.type} ({s.toothLabel || 'عام'}){getPatientCollectionPresentation(patient, s, canRevealRemainingBalance).optionSuffix}
                     </option>
                   ))}
                 </select>
-                {paymentSession && <p className="patient-payment-context">الدفعة ستُسجّل على جلسة {sessionNumbers.get(paymentSession.id)} بتاريخ <bdi dir="ltr">{paymentSession.date}</bdi> — {paymentSession.type}. تاريخ التحصيل أدناه مستقل عن تاريخ تنفيذ الخدمة.</p>}
+                {paymentSession && <p className="patient-payment-context">الدفعة ستُسجّل على جلسة {sessionNumbers.get(paymentSession.id)} بتاريخ <bdi dir="ltr">{formatDateDMY(paymentSession.date)}</bdi> — {paymentSession.type}. تاريخ التحصيل أدناه مستقل عن تاريخ تنفيذ الخدمة.</p>}
               </div>
 
               <div>
@@ -1674,11 +1674,10 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   تاريخ التحصيل
                 </label>
-                <input
+                <DateField
                   id="input-payment-date"
-                  type="date"
                   value={paymentDate}
-                  onChange={e => setPaymentDate(e.target.value)}
+                  onChange={(iso: string) => setPaymentDate(iso)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:border-[#0f3d3e]"
                 />
               </div>
@@ -1724,10 +1723,9 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 mb-1">التاريخ</label>
-                  <input
-                    type="date"
+                  <DateField
                     value={apptDate}
-                    onChange={e => setApptDate(e.target.value)}
+                    onChange={(iso: string) => setApptDate(iso)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
                   />
                 </div>

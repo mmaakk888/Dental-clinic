@@ -6,6 +6,7 @@ import {
 import { Patient, Appointment, LabCase, Expense, ActiveView, NavigationOrigin } from '../../types';
 import { getPatientFinancialSummary } from '../../utils/financials';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -456,7 +457,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                                 {p.firstVisit && (
                                   <span className="flex items-center gap-1 text-[11px] text-slate-400">
                                     <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-                                    <span>زيارة: {p.firstVisit}</span>
+                                    <span>زيارة: {formatDateDMY(p.firstVisit)}</span>
                                   </span>
                                 )}
 
@@ -506,7 +507,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           <div className="flex items-center gap-2">
                             <span className="font-extrabold text-sm text-slate-900">{highlightText(a.patientName, query)}</span>
                             <span className="text-[11px] px-2 py-0.5 rounded-md bg-amber-200/60 text-amber-900 font-bold font-mono">
-                              {a.date} | {a.time}
+                              {formatDateDMY(a.date)} | {a.time}
                             </span>
                           </div>
                           <span className="text-xs text-slate-500 block mt-0.5">{a.note}</span>

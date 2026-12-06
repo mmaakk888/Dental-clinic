@@ -16,6 +16,7 @@ import { expenseBreakdown, expensesForMonth, getExpensePaymentSummary, inferExpe
 import { downloadAuthorizedImage } from '../../utils/authorizedDataOutput';
 import './SummaryView.css';
 import {usePortableRuntime} from '../../portable/runtime';
+import DateField from '../common/DateField';
 
 type SummaryTab = 'overview' | 'expenses' | 'analytics';
 
@@ -930,12 +931,11 @@ export const SummaryView: React.FC<SummaryViewProps> = React.memo(({
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ المصروف / الفاتورة
                   </label>
-                  <input
-                    type="date"
+                  <DateField
                     aria-label="تاريخ المصروف أو الفاتورة"
                     required
                     value={expenseDate}
-                    onChange={e => setExpenseDate(e.target.value)}
+                    onChange={(iso: string) => setExpenseDate(iso)}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:border-[#0f3d3e]"
                   />
                 </div>

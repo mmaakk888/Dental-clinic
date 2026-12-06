@@ -9,6 +9,7 @@ import {canPerformAction} from '../../utils/rbac';
 import {localDateISO} from '../appointments/appointmentScheduling';
 import {useAppointmentDialog} from '../appointments/useAppointmentDialog';
 import {useDialogCloseGuard} from '../common/useDialogCloseGuard';
+import DateField from '../common/DateField';
 
 interface ExpenseDetailModalProps {
   expense: Expense | null;
@@ -203,7 +204,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
             {!!expense.legacyOpeningPaid&&<p className="text-sm">رصيد مسدد تاريخيًا دون إيصالات مؤرخة: {maskMoney(expense.legacyOpeningPaid)}. لا يُعد دفعة جديدة.</p>}
             {financial.remaining>0&&<form className="flex flex-wrap items-end gap-3" onSubmit={async event=>{event.preventDefault();if(payingRef.current)return;payingRef.current=true;setPaying(true);try{await portable.action('expense.payment',{id:expense.id,amount:Number(payment),date:paymentDate});setPayment('');showToast('تم تسجيل دفعة المورد دون إنشاء مصروف آخر.','success');}catch(error){showToast(error instanceof Error?error.message:'لم يتأكد الحفظ.','error');}finally{payingRef.current=false;setPaying(false);}}}>
               <label className="text-sm">مبلغ الدفعة<input required type="number" min="0.01" max={financial.remaining} step="0.01" value={payment} disabled={paying} onChange={event=>setPayment(event.target.value)} className="block rounded-xl border bg-white p-2"/></label>
-              <label className="text-sm">تاريخ الدفع<input required type="date" value={paymentDate} disabled={paying} onChange={event=>setPaymentDate(event.target.value)} className="block rounded-xl border bg-white p-2"/></label>
+              <label className="text-sm">تاريخ الدفع<DateField required value={paymentDate} disabled={paying} onChange={(iso: string) =>setPaymentDate(iso)} className="block rounded-xl border bg-white p-2"/></label>
               <button type="submit" disabled={paying} className="rounded-xl bg-indigo-700 px-4 py-3 font-bold text-white">{paying?'جارٍ الحفظ…':'تسجيل دفعة فعلية'}</button>
             </form>}
           </section>}
