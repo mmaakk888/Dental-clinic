@@ -11,6 +11,7 @@ import { useDialogCloseGuard } from '../common/useDialogCloseGuard';
 import { invoiceFinancialDraft } from '../../utils/invoiceFinancialDraft';
 import '../common/ActionDialog.css';
 import DateField from '../common/DateField';
+import { formatDateTimeDMY } from '../../utils/dateFormat';
 
 interface InvoiceOcrModalProps {
   isOpen: boolean;
@@ -412,7 +413,7 @@ export const InvoiceOcrModal: React.FC<InvoiceOcrModalProps> = ({
           id: `log-${Date.now()}`,
           action: extractedData ? 'تسجيل فاتورة بعد مراجعة بيانات الاستخراج' : 'تسجيل فاتورة يدويًا',
           user: 'الطبيب / مسؤول العيادة',
-          timestamp: new Date().toLocaleString('ar-EG'),
+          timestamp: formatDateTimeDMY(new Date()),
         }
       ],
       createdAt: new Date().toISOString(),

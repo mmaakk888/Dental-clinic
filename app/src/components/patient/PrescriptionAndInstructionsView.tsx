@@ -243,11 +243,7 @@ export const PrescriptionAndInstructionsView: React.FC<PrescriptionAndInstructio
     catch { showToast('تعذّرت الطباعة؛ راجع صلاحية الحساب والجلسة.', 'error'); }
   };
 
-  const todayDateStr = new Date(`${rxDate}T12:00:00`).toLocaleDateString('ar-EG', {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric'
-  });
+  const todayDateStr = formatDateDMY(rxDate);
 
   const [preparedImage, setPreparedImage] = useState<{ url: string; file: File; signature: string } | null>(null);
   const [imageBusy, setImageBusy] = useState(false);

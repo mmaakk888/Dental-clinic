@@ -429,7 +429,7 @@ export const DailyReportModal: React.FC<DailyReportModalProps> = ({
         {/* Footer */}
         <div className="clinic-action-footer">
           <div className="text-xs font-bold text-slate-500 font-mono">
-            تقرير التحصيل: {new Date().toLocaleDateString('ar-EG')}
+            تقرير التحصيل: {formatDateDMY(localDateISO())}
           </div>
 
           <button

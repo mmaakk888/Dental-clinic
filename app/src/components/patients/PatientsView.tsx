@@ -36,6 +36,7 @@ import { createPatientRegistrationIndex, findPatientRegistrationMatches, getNext
 import './patientDirectory.css';
 import {isTreatmentOngoing} from '../../utils/clinicalWorkflow';
 import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 const clinicDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const clinicToday = () => clinicDateFormatter.format(new Date());
@@ -504,7 +505,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                     <div className="patient-row-details"><div className="patient-row-contact">
                       {p.mobile ? <a href={'tel:' + p.mobile} dir="ltr" onClick={e => e.stopPropagation()} aria-label={'الاتصال بـ ' + p.name} className="patient-row-phone"><Phone />{highlightText(p.mobile, searchQuery)}</a> : <span className="patient-row-muted">بدون رقم هاتف</span>}
                     </div>
-                    <div className="patient-row-visit"><div><span className="patient-row-mobile-label">{metrics.lastSessionDate ? 'آخر جلسة' : 'أول زيارة'}</span><time dateTime={metrics.lastSessionDate || p.firstVisit || undefined} dir="ltr">{metrics.lastSessionDate || p.firstVisit || 'غير مسجّلة'}</time></div><span className="patient-row-session-count">{metrics.sessionCount ? `${metrics.sessionCount.toLocaleString('ar-EG')} جلسة مسجّلة` : 'لا توجد جلسات بعد'}</span></div></div>
+                    <div className="patient-row-visit"><div><span className="patient-row-mobile-label">{metrics.lastSessionDate ? 'آخر جلسة' : 'أول زيارة'}</span><time dateTime={metrics.lastSessionDate || p.firstVisit || undefined} dir="ltr">{metrics.lastSessionDate || p.firstVisit ? formatDateDMY(metrics.lastSessionDate || p.firstVisit) : 'غير مسجّلة'}</time></div><span className="patient-row-session-count">{metrics.sessionCount ? `${metrics.sessionCount.toLocaleString('ar-EG')} جلسة مسجّلة` : 'لا توجد جلسات بعد'}</span></div></div>
                     <div className="patient-row-status">
                       {metrics.hasTodayAppointment && <span className="patient-status patient-status--today"><Calendar />موعد اليوم</span>}
                       {metrics.hasIncompleteTreatment && <span className="patient-status">علاج جارٍ</span>}

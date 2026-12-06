@@ -1,9 +1,10 @@
 import React,{useEffect,useState} from 'react';
 import {Download,Upload,KeyRound,Mail,ShieldCheck,RefreshCw,AlertTriangle} from 'lucide-react';
 import {usePortableRuntime} from '../../portable/runtime';
+import { formatDateTimeDMY } from '../../utils/dateFormat';
 const labels:Record<string,string>={dc_patients:'المرضى',dc_users:'الحسابات',dc_visits:'الجلسات',dc_receipts:'التحصيلات',dc_contacts:'جهات الاتصال',dc_appointments:'المواعيد',dc_lab_cases:'حالات المعامل',dc_expenses:'المصروفات',dc_files:'الصور والمرفقات'};
 function saveBlob(blob:Blob,name:string){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-const date=(value?:string)=>value?new Date(value).toLocaleString('ar-EG'):'لم تُسجل بعد';
+const date=(value?:string)=>value?formatDateTimeDMY(value):'لم تُسجل بعد';
 export function PortableBackupPanel({onTransfer}:{onTransfer?:()=>void}){
  const runtime=usePortableRuntime();const [status,setStatus]=useState<any>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const [password,setPassword]=useState(''),[recipient,setRecipient]=useState(''),[weekly,setWeekly]=useState(false),[key,setKey]=useState<any>(null),[keySaved,setKeySaved]=useState(false);

@@ -10,6 +10,7 @@ import {localDateISO} from '../appointments/appointmentScheduling';
 import {useAppointmentDialog} from '../appointments/useAppointmentDialog';
 import {useDialogCloseGuard} from '../common/useDialogCloseGuard';
 import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface ExpenseDetailModalProps {
   expense: Expense | null;
@@ -200,7 +201,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
           {/* Price Variance Alerts Banner if present */}
           {portable&&!isPrivacyMode&&canPerformAction(portable.currentUser(),'view_expenses')&&<section className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-3" aria-label="دفعات المورد">
             <h4 className="font-bold">سجل دفعات المورد</h4>
-            {(expense.paymentsLog??[]).map(receipt=><p key={receipt.id} className="flex justify-between gap-3 text-sm"><time>{receipt.date}</time><bdi>{maskMoney(receipt.amount)}</bdi></p>)}
+            {(expense.paymentsLog??[]).map(receipt=><p key={receipt.id} className="flex justify-between gap-3 text-sm"><time>{formatDateDMY(receipt.date)}</time><bdi>{maskMoney(receipt.amount)}</bdi></p>)}
             {!!expense.legacyOpeningPaid&&<p className="text-sm">رصيد مسدد تاريخيًا دون إيصالات مؤرخة: {maskMoney(expense.legacyOpeningPaid)}. لا يُعد دفعة جديدة.</p>}
             {financial.remaining>0&&<form className="flex flex-wrap items-end gap-3" onSubmit={async event=>{event.preventDefault();if(payingRef.current)return;payingRef.current=true;setPaying(true);try{await portable.action('expense.payment',{id:expense.id,amount:Number(payment),date:paymentDate});setPayment('');showToast('تم تسجيل دفعة المورد دون إنشاء مصروف آخر.','success');}catch(error){showToast(error instanceof Error?error.message:'لم يتأكد الحفظ.','error');}finally{payingRef.current=false;setPaying(false);}}}>
               <label className="text-sm">مبلغ الدفعة<input required type="number" min="0.01" max={financial.remaining} step="0.01" value={payment} disabled={paying} onChange={event=>setPayment(event.target.value)} className="block rounded-xl border bg-white p-2"/></label>

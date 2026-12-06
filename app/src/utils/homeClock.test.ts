@@ -11,7 +11,7 @@ test('dashboard clock uses the local day before and after midnight including yea
 test('dashboard shows Arabic date and hour/minute without a per-second display', () => {
   const date = new Date(2026, 9, 8, 13, 7, 21, 123);
   const display = getHomeClockDisplay(date);
-  assert.match(display.dateLabel, /٢٠٢٦/);
+  assert.match(display.dateLabel, /2026/);
   assert.match(display.timeLabel, /٠١:٠٧/);
   assert.equal(display.timeLabel, getHomeClockDisplay(new Date(2026, 9, 8, 13, 7, 59)).timeLabel);
   assert.equal(new Date(display.instant).getTime(), date.getTime());
