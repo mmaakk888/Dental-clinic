@@ -573,7 +573,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                       >
                         <div>
                           <span className="font-extrabold text-sm text-slate-900 block">{highlightText(e.title, query)}</span>
-                          <span className="text-xs text-slate-500">{e.date} | {e.amount} ج.م</span>
+                          <span className="text-xs text-slate-500">{formatDateDMY(e.date)} | {e.amount} ج.م</span>
                         </div>
                         <ChevronLeft className="w-5 h-5 text-slate-400 group-hover:-translate-x-1 transition-transform shrink-0" />
                       </button>

@@ -1,3 +1,4 @@
+import { formatDateDMY } from '../../utils/dateFormat';
 import React, { useState, useMemo, useRef } from 'react';
 import { ArrowRight, Banknote, TrendingUp, Plus, Trash2, Receipt, Edit3, Pin, Camera, Image as ImageIcon, Eye, X, FileText, Search, Sparkles, Building2, BarChart2, Users, Zap, Droplets, Package, CheckCircle2 } from 'lucide-react';
 import { Patient, LabCase, Expense, MaterialUsage } from '../../types';
@@ -1061,7 +1062,7 @@ export const SummaryView: React.FC<SummaryViewProps> = React.memo(({
                   <span>{activeInvoiceLightbox.title}</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  المبلغ: <span className="font-mono text-emerald-300 font-bold">{maskMoney(activeInvoiceLightbox.amount)}</span> | التاريخ: <span className="font-mono text-slate-300">{activeInvoiceLightbox.date}</span>
+                  المبلغ: <span className="font-mono text-emerald-300 font-bold">{maskMoney(activeInvoiceLightbox.amount)}</span> | التاريخ: <span className="font-mono text-slate-300">{formatDateDMY(activeInvoiceLightbox.date)}</span>
                 </p>
               </div>
               <button

@@ -624,7 +624,7 @@ export const LabView: React.FC<LabViewProps> = ({
                             {c.subType} ({c.units} {c.unitLabel})
                           </span>
                         </div>
-                        <p className="text-slate-500 text-[11px]">تاريخ الطلب: {c.date} {c.note && `• ${c.note}`}</p>
+                        <p className="text-slate-500 text-[11px]">تاريخ الطلب: {formatDateDMY(c.date)} {c.note && `• ${c.note}`}</p>
                         {renderReservation(c)}
                       </div>
 

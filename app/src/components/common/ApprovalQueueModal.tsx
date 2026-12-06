@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../utils/dateFormat';
 import React, { useState } from 'react';
 import { ShieldCheck, CheckCircle2, XCircle, Clock, AlertTriangle, UserCheck, X } from 'lucide-react';
 import { DeviceSecurity, PendingApprovalRequest } from '../../utils/deviceSecurity';
@@ -111,7 +112,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                         <h4 className="break-words text-sm font-bold text-slate-900 mt-1">{req.details}</h4>
                       </div>
                     </div>
-                    <span className="text-xs text-slate-500 whitespace-nowrap">{req.createdAt}</span>
+                    <span className="text-xs text-slate-500 whitespace-nowrap">{formatDateTimeDMY(req.createdAt)}</span>
                   </div>
 
                   <div className="text-xs text-slate-600 bg-white/80 p-2.5 rounded-lg border border-amber-100 flex flex-wrap items-center justify-between gap-2 break-words">

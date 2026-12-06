@@ -6,8 +6,19 @@
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 
-/** ISO (YYYY-MM-DD) → DD/MM/YYYY. Anything that is not an ISO date is returned as-is. */
+const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
+const toArabicIndic = (text: string): string => text.replace(/\d/g, (d) => ARABIC_INDIC[Number(d)]);
+
+/** ISO (YYYY-MM-DD) → ٢٠٢٦/١٢/٦ (year first, Arabic-Indic digits). Anything that is not an ISO date is returned as-is. */
 export const formatDateDMY = (value?: string | null): string => {
+  if (!value) return '';
+  const match = ISO_DATE.exec(String(value).trim());
+  if (!match) return String(value);
+  return toArabicIndic(`${match[1]}/${Number(match[2])}/${Number(match[3])}`);
+};
+
+/** ISO (YYYY-MM-DD) → DD/MM/YYYY for the entry field itself, in the order the user types. */
+export const formatDateEntry = (value?: string | null): string => {
   if (!value) return '';
   const match = ISO_DATE.exec(String(value).trim());
   if (!match) return String(value);

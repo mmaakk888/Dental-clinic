@@ -801,7 +801,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                   <input
                     type="text"
                     disabled
-                    value={editingPatient ? editingPatient.firstVisit : clinicToday()}
+                    value={formatDateDMY(editingPatient ? editingPatient.firstVisit : clinicToday())}
                     className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-500 cursor-not-allowed"
                   />
                 </div>

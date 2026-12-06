@@ -160,7 +160,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   const sessionNumbers = useMemo(()=>new Map(numberedSessions.map(r=>[r.session.id,r.number])),[numberedSessions]);
   const visibleSessions = useMemo(()=>{
     const query=sessionQuery.trim().toLocaleLowerCase('ar');
-    const rows=numberedSessions.filter(({session:s,number})=>`${number} ${s.type} ${formatDateDMY(s.date)} ${s.toothLabel||''} ${(s.services||[]).map(i=>i.name).join(' ')}`.toLocaleLowerCase('ar').includes(query));
+    const rows=numberedSessions.filter(({session:s,number})=>`${number} ${s.type} ${s.date} ${s.toothLabel||''} ${(s.services||[]).map(i=>i.name).join(' ')}`.toLocaleLowerCase('ar').includes(query));
     return sessionOrder==='latest'?[...rows].reverse():rows;
   },[numberedSessions,sessionQuery,sessionOrder]);
   const receiptTimeline = useMemo(()=>canRevealRemainingBalance?patientReceiptTimeline(patient):[],[patient,canRevealRemainingBalance]);
@@ -739,7 +739,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{patient.age} سنة{patientGender && ` · ${patientGender}`}</span>
               {patient.mobile && <span className="patient-file-phone"><Phone aria-hidden="true" /><bdi dir="ltr">{patient.mobile}</bdi></span>}
               <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate || 'لا توجد زيارات'}</bdi></span>
-              <span className="patient-file-created"><FileText aria-hidden="true" />تاريخ إنشاء الملف <bdi dir="ltr">{patient.firstVisit || '—'}</bdi></span>
+              <span className="patient-file-created"><FileText aria-hidden="true" />تاريخ إنشاء الملف <bdi dir="ltr">{patient.firstVisit ? formatDateDMY(patient.firstVisit) : '—'}</bdi></span>
             </div>
           </div>
         </div>
@@ -876,7 +876,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                           >
                             <div className="patient-tooth-service-description">
                               <strong>{getSessionToothProcedure(s, selectedToothId)}</strong>
-                              <time dateTime={formatDateDMY(s.date)}><Calendar aria-hidden="true" /><bdi>{formatDateDMY(s.date)}</bdi></time>
+                              <time dateTime={s.date}><Calendar aria-hidden="true" /><bdi>{formatDateDMY(s.date)}</bdi></time>
                             </div>
 
                             <div className="patient-tooth-service-balance">
@@ -1191,7 +1191,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               </div>
 
               <p className="text-sm text-slate-600">الملخص أعلى الملف يجمع حساب المريض كله. هنا تفاصيل كل جلسة ودفعاتها، دون تكلفة المعمل.</p>
-              {canRevealRemainingBalance && <section className="patient-receipt-timeline" aria-label="سجل كل دفعات المريض"><h4>سجل التحصيلات المؤرخة</h4><p>دفعة الخدمة مرتبطة بجلستها. الدفعة العامة تخص الحساب كله ولا تُحسب مرة ثانية ضمن جلسة.</p>{!receiptTimeline.length?<p>لم يُسجل أي تحصيل بعد. تسجيل خدمة أو كشف لا يعني تحصيل قيمته.</p>:receiptTimeline.slice(0,receiptLimit).map(row=><article key={`${row.scope}:${row.id}`} className={row.voided?'is-voided':''}><div><strong>{row.scope==='session'?`جلسة ${row.sessionNumber} · ${row.title}`:row.title}</strong><small>{row.voided?'إيصال ملغى — غير محتسب':row.historical?'رصيد مدفوع تاريخي محفوظ':row.scope==='session'?'دفعة مرتبطة بالخدمة':'دفعة عامة مستقلة'}</small></div><time dateTime={formatDateDMY(row.date)}><bdi dir="ltr">{formatDateDMY(row.date)}</bdi></time><bdi>{maskMoney(row.amount)}</bdi></article>)}{receiptTimeline.length>receiptLimit&&<button type="button" className="patient-session-details-button" onClick={()=>setReceiptLimit(n=>n+15)}>عرض دفعات أقدم</button>}</section>}
+              {canRevealRemainingBalance && <section className="patient-receipt-timeline" aria-label="سجل كل دفعات المريض"><h4>سجل التحصيلات المؤرخة</h4><p>دفعة الخدمة مرتبطة بجلستها. الدفعة العامة تخص الحساب كله ولا تُحسب مرة ثانية ضمن جلسة.</p>{!receiptTimeline.length?<p>لم يُسجل أي تحصيل بعد. تسجيل خدمة أو كشف لا يعني تحصيل قيمته.</p>:receiptTimeline.slice(0,receiptLimit).map(row=><article key={`${row.scope}:${row.id}`} className={row.voided?'is-voided':''}><div><strong>{row.scope==='session'?`جلسة ${row.sessionNumber} · ${row.title}`:row.title}</strong><small>{row.voided?'إيصال ملغى — غير محتسب':row.historical?'رصيد مدفوع تاريخي محفوظ':row.scope==='session'?'دفعة مرتبطة بالخدمة':'دفعة عامة مستقلة'}</small></div><time dateTime={row.date}><bdi dir="ltr">{formatDateDMY(row.date)}</bdi></time><bdi>{maskMoney(row.amount)}</bdi></article>)}{receiptTimeline.length>receiptLimit&&<button type="button" className="patient-session-details-button" onClick={()=>setReceiptLimit(n=>n+15)}>عرض دفعات أقدم</button>}</section>}
 
               {/* View Details Toggle Button */}
               <div className="pt-2">
@@ -1215,7 +1215,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                         key={s.id}
                         className="patient-file-finance-row"
                       >
-                        <header><div><strong>جلسة {number} · {s.type}</strong><small>{s.toothLabel || 'خدمة عامة'}</small></div><time dateTime={formatDateDMY(s.date)}><bdi dir="ltr">{formatDateDMY(s.date)}</bdi></time></header>
+                        <header><div><strong>جلسة {number} · {s.type}</strong><small>{s.toothLabel || 'خدمة عامة'}</small></div><time dateTime={s.date}><bdi dir="ltr">{formatDateDMY(s.date)}</bdi></time></header>
                         <dl>
                           <div><dt>بعد الخصم</dt><dd><bdi>{maskMoney(Math.max(0, s.amount - (s.discount || 0)))}</bdi></dd></div>
                           <div><dt>المدفوع</dt><dd><bdi>{maskMoney(getSessionCollected(s))}</bdi></dd></div>

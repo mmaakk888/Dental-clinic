@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatDateDMY, maskDMY, parseDMYToISO } from '../../utils/dateFormat';
+import { formatDateEntry, maskDMY, parseDMYToISO } from '../../utils/dateFormat';
 
 type DateFieldProps = {
   /** Stored value, always ISO (YYYY-MM-DD). Empty string means "no date". */
@@ -35,14 +35,14 @@ export default function DateField({
   max,
   placeholder = 'يوم/شهر/سنة',
 }: DateFieldProps) {
-  const [text, setText] = useState(() => formatDateDMY(value));
+  const [text, setText] = useState(() => formatDateEntry(value));
 
   useEffect(() => {
     setText(current => {
       const currentISO = parseDMYToISO(current);
       if (value === '' && current === '') return current;
       if (currentISO === value) return current;
-      return formatDateDMY(value);
+      return formatDateEntry(value);
     });
   }, [value]);
 
@@ -66,11 +66,11 @@ export default function DateField({
     }
     const iso = parseDMYToISO(text);
     if (!iso) {
-      setText(formatDateDMY(value));
+      setText(formatDateEntry(value));
       return;
     }
     if (outOfRange(iso)) {
-      setText(formatDateDMY(value));
+      setText(formatDateEntry(value));
       return;
     }
     if (iso !== value) onChange(iso);
