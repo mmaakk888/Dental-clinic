@@ -13,6 +13,8 @@ import {localDateISO} from '../appointments/appointmentScheduling';
 import {prescriptionDraftSignature,validatePrescriptionDraft} from '../../utils/prescriptionRecords';
 import {patientSessionTimeline} from '../../utils/patientTimeline';
 import {normalizePrescriptionTemplate, normalizePrescriptionDesign, type PrescriptionTemplate} from '../../utils/prescriptionTemplate';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface PrescriptionAndInstructionsViewProps {
   onSavePrescription?: (patientId:string,value:PrescriptionDraft)=>Promise<string>;
@@ -241,11 +243,7 @@ export const PrescriptionAndInstructionsView: React.FC<PrescriptionAndInstructio
     catch { showToast('تعذّرت الطباعة؛ راجع صلاحية الحساب والجلسة.', 'error'); }
   };
 
-  const todayDateStr = new Date(`${rxDate}T12:00:00`).toLocaleDateString('ar-EG', {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric'
-  });
+  const todayDateStr = formatDateDMY(rxDate);
 
   const [preparedImage, setPreparedImage] = useState<{ url: string; file: File; signature: string } | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
@@ -369,9 +367,9 @@ export const PrescriptionAndInstructionsView: React.FC<PrescriptionAndInstructio
       </div>
 
       <section className="rx-card print:hidden space-y-3" aria-label="حفظ الروشتة وسجلها">
-        <div className="flex flex-wrap items-end gap-3"><label className="text-sm flex-1 min-w-0">تاريخ الروشتة<input type="date" aria-label="تاريخ الروشتة" className="block w-full min-h-11 border rounded-xl p-2 mt-1" value={rxDate} onChange={e=>setRxDate(e.target.value)} disabled={saving}/></label><label className="text-sm flex-1 min-w-0">الجلسة المرتبطة (اختياري)<select aria-label="الجلسة المرتبطة بالروشتة" className="block w-full min-h-11 border rounded-xl p-2 mt-1" value={rxSession} onChange={e=>setRxSession(e.target.value)} disabled={saving}><option value="">روشتة عامة للمريض</option>{[...patientSessionTimeline(patient.sessions)].reverse().map(({session:s,number})=><option key={s.id} value={s.id}>جلسة {number} · {s.date} · {s.type}</option>)}</select></label></div>
+        <div className="flex flex-wrap items-end gap-3"><label className="text-sm flex-1 min-w-0">تاريخ الروشتة<DateField aria-label="تاريخ الروشتة" className="block w-full min-h-11 border rounded-xl p-2 mt-1" value={rxDate} onChange={(iso: string) =>setRxDate(iso)} disabled={saving}/></label><label className="text-sm flex-1 min-w-0">الجلسة المرتبطة (اختياري)<select aria-label="الجلسة المرتبطة بالروشتة" className="block w-full min-h-11 border rounded-xl p-2 mt-1" value={rxSession} onChange={e=>setRxSession(e.target.value)} disabled={saving}><option value="">روشتة عامة للمريض</option>{[...patientSessionTimeline(patient.sessions)].reverse().map(({session:s,number})=><option key={s.id} value={s.id}>جلسة {number} · {formatDateDMY(s.date)} · {s.type}</option>)}</select></label></div>
         <div className="flex flex-wrap gap-2 items-center"><span role="status" className="text-sm text-slate-600">{dirty?'مسودة غير محفوظة':'لا توجد تغييرات غير محفوظة'}</span>{onSavePrescription&&<button type="button" className="rx-primary-button" disabled={saving||!rxItems.length||!dirty} onClick={savePrescription}>{saving?'جارٍ الحفظ…':'حفظ نسخة في الملف'}</button>}<button type="button" className="rx-secondary-button" disabled={saving} onClick={()=>{const reset=()=>loadDraft({date:localDateISO(),sessionId:null,diagnosis:'',items:[],instructions:'',header:{...template.header},design:{...template.design}});if(dirty)askConfirm({title:'بدء روشتة جديدة؟',message:'تجاهل المسودة الحالية فقط؛ الروشتات المحفوظة لا تتغير. تبدأ الجديدة بتصميم العيادة المحفوظ.',confirmLabel:'مسودة جديدة',onConfirm:reset});else reset();}}>مسودة جديدة</button></div>
-        <details><summary className="min-h-11 cursor-pointer text-sm font-bold">الروشتات المحفوظة ({patient.prescriptions?.length||0})</summary>{patient.prescriptions?.length?<div className="grid gap-2">{patient.prescriptions.map(rx=><button type="button" key={rx.id} disabled={saving} className="rx-secondary-button justify-between" onClick={()=>openSaved(rx)}><bdi>{rx.date}</bdi><span>{rx.items.length} دواء · عرض الروشتة</span></button>)}</div>:<p className="text-sm text-slate-500">بعد مراجعة الأدوية اضغط «حفظ نسخة في الملف» لتقدر ترجع لها بعد مغادرة الصفحة.</p>}</details>
+        <details><summary className="min-h-11 cursor-pointer text-sm font-bold">الروشتات المحفوظة ({patient.prescriptions?.length||0})</summary>{patient.prescriptions?.length?<div className="grid gap-2">{patient.prescriptions.map(rx=><button type="button" key={rx.id} disabled={saving} className="rx-secondary-button justify-between" onClick={()=>openSaved(rx)}><bdi>{formatDateDMY(rx.date)}</bdi><span>{rx.items.length} دواء · عرض الروشتة</span></button>)}</div>:<p className="text-sm text-slate-500">بعد مراجعة الأدوية اضغط «حفظ نسخة في الملف» لتقدر ترجع لها بعد مغادرة الصفحة.</p>}</details>
       </section>
 
       {/* Template Data Editor Drawer */}

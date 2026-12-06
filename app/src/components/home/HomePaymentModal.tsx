@@ -10,6 +10,7 @@ import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { useDialogDraftClose } from '../common/useDialogCloseGuard';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import '../common/ActionDialog.css';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface Props {
   patients: Patient[];
@@ -95,7 +96,7 @@ export function HomePaymentModal({ patients, showRemaining, onClose, onSave, onO
           <label htmlFor="home-payment-session" className="block font-bold text-slate-800">٢. الخدمة المطلوب سدادها</label>
           {sessions.length ? <select id="home-payment-session" value={sessionId} onChange={event => { setSessionId(event.target.value); setAmount(''); }} required
             className="w-full min-h-[52px] rounded-xl border border-slate-300 bg-white px-3 text-base">
-            <option value="">اختر الخدمة</option>{sessions.map(session => <option key={session.id} value={session.id}>{session.type} · {session.date}{showRemaining ? ` · متبقي ${money(remainingFor(session))}` : ''}</option>)}
+            <option value="">اختر الخدمة</option>{sessions.map(session => <option key={session.id} value={session.id}>{session.type} · {formatDateDMY(session.date)}{showRemaining ? ` · متبقي ${money(remainingFor(session))}` : ''}</option>)}
           </select> : <div className="rounded-xl bg-slate-50 p-4 text-slate-600"><p>لا توجد خدمة بمبلغ مستحق للتحصيل.</p>
             <button type="button" className="mt-2 min-h-[44px] font-bold text-indigo-700" onClick={() => { onOpenPatient(patient.id); onClose(); }}>{patient.withoutFile?'عرض الزيارة':'فتح ملف المريض'}</button></div>}
         </div>}

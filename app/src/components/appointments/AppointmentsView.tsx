@@ -14,6 +14,7 @@ import { adjacentCalendarMonth, appointmentTimeMinutes, availableAppointmentTime
 import { useAppointmentDialog } from './useAppointmentDialog';
 import { useDialogDraftClose } from '../common/useDialogCloseGuard';
 import { cleanEgyptianPhone } from '../../utils/whatsappUtils';
+import DateField from '../common/DateField';
 
 interface AppointmentsViewProps {
   appointments: Appointment[];
@@ -427,14 +428,13 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
         {calendarMode === 'day' && (
           <div className="pt-3 border-t border-slate-100">
             <label htmlFor="selected-day" className="block text-sm font-bold text-slate-700 mb-2">تاريخ عرض المواعيد</label>
-            <input
+            <DateField
               id="selected-day"
-              type="date"
               value={selectedDate}
-              onChange={event => {
-                if (!isValidAppointmentDate(event.target.value)) return;
-                setSelectedDate(event.target.value);
-                setRefDate(new Date(`${event.target.value}T12:00:00`));
+              onChange={(iso: string) => {
+                if (!isValidAppointmentDate(iso)) return;
+                setSelectedDate(iso);
+                setRefDate(new Date(`${iso}T12:00:00`));
               }}
               className="w-full sm:w-auto min-h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold"
             />
@@ -809,12 +809,11 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label htmlFor="input-appt-date" className="text-xs font-bold text-slate-700 block">التاريخ</label>
-                  <input
+                  <DateField
                     id="input-appt-date"
-                    type="date"
                     required
                     value={apptDate}
-                    onChange={e => setApptDate(e.target.value)}
+                    onChange={(iso: string) => setApptDate(iso)}
                     className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-base font-bold text-slate-900 outline-none font-mono"
                   />
                 </div>

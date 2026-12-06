@@ -7,6 +7,7 @@ import { downloadTransferBlob } from '../../utils/patientSpreadsheets';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import './auditTrail.css';
 import {presentServerAudit} from '../../utils/serverAuditPresentation';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 export interface AuditTrailViewProps {
   canExport?: boolean;
@@ -113,7 +114,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({ canExport = fals
             <article className="audit-trail-entry">
               <div className="audit-trail-entry-top">
                 <div className="audit-trail-tags"><span className={`audit-trail-badge is-${log.action}`}>{auditActionLabel(log.action)}</span><span className="audit-trail-entity">{auditEntityLabel(log.entity)}</span></div>
-                <time className="audit-trail-time" dateTime={timestamp.iso} aria-label={`التاريخ: ${timestamp.date}، الوقت: ${timestamp.time}`}><CalendarDays aria-hidden="true" /><bdi>{timestamp.date}</bdi><span aria-hidden="true">·</span><bdi>{timestamp.time}</bdi></time>
+                <time className="audit-trail-time" dateTime={timestamp.iso} aria-label={`التاريخ: ${timestamp.date}، الوقت: ${timestamp.time}`}><CalendarDays aria-hidden="true" /><bdi>{formatDateDMY(timestamp.date)}</bdi><span aria-hidden="true">·</span><bdi>{timestamp.time}</bdi></time>
               </div>
               <div className="audit-trail-entry-body">
                 <div className="audit-trail-description">

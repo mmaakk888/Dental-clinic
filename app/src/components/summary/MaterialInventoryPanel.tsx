@@ -4,6 +4,8 @@ import { getInventory, getMonthlyMaterials } from '../../utils/inventory';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import { localDateISO } from '../appointments/appointmentScheduling';
 import { useConfirmedAction } from '../common/useConfirmedAction';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface Props {
   expenses: Expense[];
@@ -69,7 +71,7 @@ export function MaterialInventoryPanel({ expenses, usages, isPrivacyMode, onAddU
         <select aria-label="الخامة" required value={selectedKey} onChange={e => setSelectedKey(e.target.value)} className="lg:col-span-2 border rounded-xl p-3 bg-white"><option value="">اختر الخامة</option>{inventory.filter(row => row.remaining > 0).map(row => <option key={row.key} value={row.key}>{row.name} — متاح {row.remaining} {row.unit}</option>)}</select>
         <input aria-label="الكمية المستهلكة" type="number" min="0.001" step="any" value={quantity} onChange={e => setQuantity(e.target.value === '' ? '' : Number(e.target.value))} placeholder="الكمية" className="border rounded-xl p-3 min-w-0" />
         <select aria-label="نوع الحركة" value={kind} onChange={e => setKind(e.target.value as MaterialUsage['kind'])} className="border rounded-xl p-3 bg-white"><option value="used">استهلاك</option><option value="waste">هالك / تالف</option></select>
-        <input aria-label="تاريخ حركة الخامة" type="date" value={date} onChange={e => setDate(e.target.value)} className="border rounded-xl p-3 min-w-0" />
+        <DateField aria-label="تاريخ حركة الخامة" value={date} onChange={(iso: string) => setDate(iso)} className="border rounded-xl p-3 min-w-0" />
         <button type="submit" disabled={saving} className="rounded-xl bg-indigo-700 text-white p-3 font-bold disabled:opacity-50">{saving ? 'جارٍ الحفظ…' : 'تسجيل الحركة'}</button>
         <input aria-label="ملاحظة حركة الخامة" value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة اختيارية: استخدام/سبب الهالك" className="sm:col-span-2 lg:col-span-6 border rounded-xl p-3" />
         </fieldset>
@@ -86,6 +88,6 @@ export function MaterialInventoryPanel({ expenses, usages, isPrivacyMode, onAddU
       </article>)}
     </div>}
 
-    {!!usages.length && <div className="rounded-2xl border overflow-hidden"><h4 className="font-bold p-3 bg-slate-50">آخر حركات المخزون</h4>{[...usages].sort((a, b) => `${b.date}${b.id}`.localeCompare(`${a.date}${a.id}`)).slice(0, 20).map(usage => <div key={usage.id} className="p-3 border-t flex flex-wrap justify-between gap-2 text-sm"><span><b>{usage.materialName}</b> · {usage.kind === 'waste' ? 'هالك' : 'استهلاك'} {usage.quantity} {usage.unit}<small className="block text-slate-500">{usage.date}{usage.note ? ` · ${usage.note}` : ''}</small></span><button type="button" disabled={saving} className="text-rose-700 p-2 disabled:opacity-50" onClick={() => askConfirm({ title: 'حذف حركة خامة', message: 'سيتم إرجاع الكمية إلى المتاح. هل تريد المتابعة؟', confirmLabel: 'حذف الحركة', tone: 'danger', onConfirm: async () => { await confirmSave(() => onDeleteUsage(usage.id)); } })}>حذف</button></div>)}</div>}
+    {!!usages.length && <div className="rounded-2xl border overflow-hidden"><h4 className="font-bold p-3 bg-slate-50">آخر حركات المخزون</h4>{[...usages].sort((a, b) => `${formatDateDMY(b.date)}${b.id}`.localeCompare(`${formatDateDMY(a.date)}${a.id}`)).slice(0, 20).map(usage => <div key={usage.id} className="p-3 border-t flex flex-wrap justify-between gap-2 text-sm"><span><b>{usage.materialName}</b> · {usage.kind === 'waste' ? 'هالك' : 'استهلاك'} {usage.quantity} {usage.unit}<small className="block text-slate-500">{usage.date}{usage.note ? ` · ${usage.note}` : ''}</small></span><button type="button" disabled={saving} className="text-rose-700 p-2 disabled:opacity-50" onClick={() => askConfirm({ title: 'حذف حركة خامة', message: 'سيتم إرجاع الكمية إلى المتاح. هل تريد المتابعة؟', confirmLabel: 'حذف الحركة', tone: 'danger', onConfirm: async () => { await confirmSave(() => onDeleteUsage(usage.id)); } })}>حذف</button></div>)}</div>}
   </section>;
 }

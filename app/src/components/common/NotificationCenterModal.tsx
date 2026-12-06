@@ -3,6 +3,7 @@ import { Bell, Calendar, DollarSign, Microscope, CheckCircle, X, ArrowLeft } fro
 import type { ActiveView, NavigationOrigin } from '../../types';
 import { countUnreadNotifications, type ClinicNotification } from '../../utils/clinicNotifications';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface NotificationCenterModalProps {
   isOpen: boolean;
@@ -182,7 +183,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                         {n.title}
                       </span>
                       <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                        {n.date}
+                        {formatDateDMY(n.date)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">

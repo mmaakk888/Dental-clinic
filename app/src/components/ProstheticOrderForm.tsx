@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Crown, Search, X } from 'lucide-react';
-import type { Patient } from '../types';
+import type { Lab, Patient } from '../types';
 import type { ProstheticKind } from '../utils/prostheticRouting';
 import { getPatientProstheticPrice, validateProstheticOrder, type ProstheticOrderInput } from '../utils/prostheticWorkflow';
 import { buildHomePatientSearch, searchHomePatients } from '../utils/homePatientSearch';
@@ -13,10 +13,13 @@ import { useDialogDraftClose } from './common/useDialogCloseGuard';
 import { ExaminationFeeToggle } from './common/ExaminationFeeToggle';
 import { ToothSelectionGrid } from './common/ToothSelectionGrid';
 import './ProstheticOrderForm.css';
+import DateField from './common/DateField';
 
 export interface ProstheticOrderFormProps {
   patient?: Patient;
   patients?: Patient[];
+  /** Supplier routing lives in settings; the form only needs to know whether any lab exists at all. */
+  labs?: Lab[];
   crownPrices: Record<string, number>;
   examinationFee?: number;
   initialKind?: ProstheticKind;
@@ -33,7 +36,7 @@ const cents = (value: number) => Math.round((value + Number.EPSILON) * 100) / 10
 
 /** Patient-facing registration draft. Private supplier routing/costs stay in
  * the authorized save workflow and are deliberately absent from this API. */
-export function ProstheticOrderForm({ patient, patients = [], crownPrices, examinationFee = 100, initialKind = 'fixed',
+export function ProstheticOrderForm({ patient, patients = [], labs = [], crownPrices, examinationFee = 100, initialKind = 'fixed',
   initialToothId = null, canRegisterPayment, onSave, onClose }: ProstheticOrderFormProps) {
   const id = `prosthetic-order-${useId().replace(/[^\w-]/g, '')}`;
   const { showToast } = useToastAndConfirm();
@@ -58,6 +61,8 @@ export function ProstheticOrderForm({ patient, patients = [], crownPrices, exami
   const [date, setDate] = useState(today);
   const [deliveryExpectedDate, setDeliveryExpectedDate] = useState('');
   const [note, setNote] = useState('');
+  // No lab means the server will refuse this order after the whole form is filled; say so up front.
+  const labMissing = labs.length === 0;
   const requestClose = useDialogDraftClose(true, saving || committing.current, onClose,
     { patientId, kind, material, units, teethIds, withExamination, paidText, date, deliveryExpectedDate, note });
   const close = () => { if (!committing.current) requestClose(); };
@@ -97,6 +102,7 @@ export function ProstheticOrderForm({ patient, patients = [], crownPrices, exami
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-busy={saving} tabIndex={-1} className="clinic-modal-panel clinic-modal-panel--framed prosthetic-order-dialog">
       <div className="prosthetic-order-header"><span className="prosthetic-order-symbol"><Crown aria-hidden="true" /></span><div><h2 id={`${id}-title`}>تسجيل تركيبة</h2><p>المريض، نوع التركيبة، ثم الحساب والتحصيل الفعلي.</p></div><button type="button" className="prosthetic-order-close" disabled={saving} onClick={close} aria-label="إلغاء وإغلاق تسجيل التركيبة"><X aria-hidden="true" /></button></div>
       <form id={`${id}-form`} onSubmit={submit} className="prosthetic-order-body"><fieldset disabled={saving}>
+        {labMissing && <p className="prosthetic-order-warning" role="alert">لا يوجد معمل مضاف بعد. أضف المعمل وخدماته وأسعاره من الإعدادات ← الخدمات والأسعار ← أسعار المعامل، ثم حدد المعمل الافتراضي من «توزيع التركيبات». لن تُحفظ التركيبة قبل ذلك.</p>}
         <section className="prosthetic-order-section"><h3>١. ملف المريض</h3>
           {selectedPatient ? <div className="prosthetic-order-patient"><div><strong dir="auto">{selectedPatient.name}</strong><span>ملف <bdi>#{selectedPatient.id}</bdi></span></div>{!patient && <button type="button" className="prosthetic-order-secondary" onClick={() => setPatientId('')}>تغيير المريض</button>}</div> : <>
             <label className="prosthetic-order-search"><Search aria-hidden="true" /><input aria-label="البحث عن مريض للتركيبة" value={query} onChange={event => setQuery(event.target.value)} placeholder="اسم المريض أو #رقم الملف أو الهاتف" data-dialog-autofocus autoComplete="off" /></label>
@@ -112,9 +118,9 @@ export function ProstheticOrderForm({ patient, patients = [], crownPrices, exami
         <section className="prosthetic-order-section"><h3>٣. الكشف والتحصيل النقدي</h3><ExaminationFeeToggle selected={withExamination} fee={configuredExamFee} onChange={setWithExamination} disabled={saving} /><div className="prosthetic-order-grid">{canRegisterPayment && <label>المدفوع الآن نقدًا<input aria-label="المبلغ المحصّل للتركيبة" type="number" min="0" step="0.01" value={paidText} onChange={event => setPaidText(event.target.value)} placeholder="0" inputMode="decimal" /><small>اكتب المبلغ الذي استلمته فعلًا؛ لا يُملأ تلقائيًا.</small></label>}</div>{!canRegisterPayment && <p className="prosthetic-order-hint">هذا الحساب يسجّل التركيبة دون تحصيل؛ تُسجّل الدفعة لاحقًا بواسطة صاحب الصلاحية.</p>}
           <dl className="prosthetic-order-totals"><div><dt>التركيبة</dt><dd><bdi>{unitPrice === undefined ? '—' : money(treatmentTotal)}</bdi></dd></div><div><dt>الكشف</dt><dd><bdi>{money(examAmount)}</bdi></dd></div><div><dt>الإجمالي</dt><dd><bdi>{unitPrice === undefined ? '—' : money(total)}</bdi></dd></div><div><dt>المحصّل الآن</dt><dd><bdi>{money(paid)}</bdi></dd></div><div><dt>المتبقي للمريض</dt><dd><bdi>{unitPrice === undefined ? '—' : money(remaining)}</bdi></dd></div></dl>
         </section>
-        <details className="prosthetic-order-section prosthetic-order-extra"><summary>التاريخ والملاحظات</summary><div className="prosthetic-order-grid"><label>تاريخ التسجيل<input aria-label="تاريخ تسجيل التركيبة" type="date" value={date} onChange={event => setDate(event.target.value)} required /></label><label>الاستلام المتوقع (اختياري)<input aria-label="تاريخ استلام التركيبة المتوقع" type="date" min={date} value={deliveryExpectedDate} onChange={event => setDeliveryExpectedDate(event.target.value)} /></label></div><label>ملاحظات (اختياري)<textarea aria-label="ملاحظات التركيبة" rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label></details>
+        <details className="prosthetic-order-section prosthetic-order-extra"><summary>التاريخ والملاحظات</summary><div className="prosthetic-order-grid"><label>تاريخ التسجيل<DateField aria-label="تاريخ تسجيل التركيبة" value={date} onChange={(iso: string) => setDate(iso)} required /></label><label>الاستلام المتوقع (اختياري)<DateField aria-label="تاريخ استلام التركيبة المتوقع" min={date} value={deliveryExpectedDate} onChange={(iso: string) => setDeliveryExpectedDate(iso)} /></label></div><label>ملاحظات (اختياري)<textarea aria-label="ملاحظات التركيبة" rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label></details>
       </fieldset></form>
-      <div className="prosthetic-order-footer"><p>الحفظ يسجّل التركيبة وحسابها مرة واحدة، دون تحصيل تلقائي.</p><div><button type="button" className="prosthetic-order-secondary" disabled={saving} onClick={close}>إلغاء وإغلاق</button><button type="submit" form={`${id}-form`} className="prosthetic-order-save" disabled={saving || !selectedPatient || unitPrice === undefined}><CheckCircle2 aria-hidden="true" />{saving ? 'جارٍ حفظ التركيبة…' : 'حفظ التركيبة'}</button></div></div>
+      <div className="prosthetic-order-footer"><p>الحفظ يسجّل التركيبة وحسابها مرة واحدة، دون تحصيل تلقائي.</p><div><button type="button" className="prosthetic-order-secondary" disabled={saving} onClick={close}>إلغاء وإغلاق</button><button type="submit" form={`${id}-form`} className="prosthetic-order-save" disabled={saving || labMissing || !selectedPatient || unitPrice === undefined}><CheckCircle2 aria-hidden="true" />{saving ? 'جارٍ حفظ التركيبة…' : 'حفظ التركيبة'}</button></div></div>
     </div>
   </div>;
 }

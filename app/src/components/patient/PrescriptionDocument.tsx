@@ -1,6 +1,7 @@
 import React from 'react';
 import type { PrescriptionImageData } from '../../utils/prescriptionImage';
 import {normalizePrescriptionDesign, prescriptionContrastColor} from '../../utils/prescriptionTemplate';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 // One paper, not a second canvas drawing: the exact DOM below is printed AND
 // rasterized. Inline, system-font styles make it independent of the viewport,
@@ -38,7 +39,7 @@ export function createPrescriptionDocument(data: PrescriptionImageData, ref?: Re
       <div>الاسم: <bdi dir="auto" style={{ color: '#253748' }}>{data.patientName}</bdi></div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
         <span style={{ minWidth: 0 }}>السن: <bdi style={{ color: '#253748' }}>{data.age}</bdi> سنة</span>
-        <span style={{ minWidth: 0 }}>التاريخ: <bdi dir="ltr" style={{ color: '#253748', ...latin }}>{data.date}</bdi></span>
+        <span style={{ minWidth: 0 }}>التاريخ: <bdi dir="ltr" style={{ color: '#253748', ...latin }}>{formatDateDMY(data.date)}</bdi></span>
       </div>
     </div>
     <div style={{ position: 'relative', flex: 1, minHeight: 330, margin: '12px 0' }}>

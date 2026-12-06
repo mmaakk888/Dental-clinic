@@ -10,6 +10,8 @@ import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { useDialogCloseGuard } from '../common/useDialogCloseGuard';
 import { invoiceFinancialDraft } from '../../utils/invoiceFinancialDraft';
 import '../common/ActionDialog.css';
+import DateField from '../common/DateField';
+import { formatDateTimeDMY } from '../../utils/dateFormat';
 
 interface InvoiceOcrModalProps {
   isOpen: boolean;
@@ -411,7 +413,7 @@ export const InvoiceOcrModal: React.FC<InvoiceOcrModalProps> = ({
           id: `log-${Date.now()}`,
           action: extractedData ? 'تسجيل فاتورة بعد مراجعة بيانات الاستخراج' : 'تسجيل فاتورة يدويًا',
           user: 'الطبيب / مسؤول العيادة',
-          timestamp: new Date().toLocaleString('ar-EG'),
+          timestamp: formatDateTimeDMY(new Date()),
         }
       ],
       createdAt: new Date().toISOString(),
@@ -586,10 +588,9 @@ export const InvoiceOcrModal: React.FC<InvoiceOcrModalProps> = ({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">تاريخ الفاتورة</label>
-                    <input
-                      type="date"
+                    <DateField
                       value={invoiceDate}
-                      onChange={e => setInvoiceDate(e.target.value)}
+                      onChange={(iso: string) => setInvoiceDate(iso)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-bold"
                     />
                   </div>

@@ -10,6 +10,7 @@ import { createAppointmentDraftGuard } from './appointmentDraftGuard';
 import { useDialogCloseGuard } from '../common/useDialogCloseGuard';
 import { buildHomePatientSearch, searchHomePatients } from '../../utils/homePatientSearch';
 import '../common/ActionDialog.css';
+import DateField from '../common/DateField';
 
 interface SmartScheduleModalProps {
   isOpen: boolean;
@@ -257,11 +258,10 @@ export const SmartScheduleModal: React.FC<SmartScheduleModalProps> = ({
             </div>
             <div>
               <label htmlFor="smart-schedule-date" className="block text-sm font-bold text-slate-700 mb-1">تاريخ الحجز</label>
-              <input
+              <DateField
                 id="smart-schedule-date"
-                type="date"
                 value={apptDate}
-                onChange={e => { timeWasEditedRef.current = false; setApptDate(e.target.value); }}
+                onChange={(iso: string) => { timeWasEditedRef.current = false; setApptDate(iso); }}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500"
               />
             </div>

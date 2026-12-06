@@ -14,13 +14,28 @@ const text = (value: unknown, limit = 200): value is string => typeof value === 
 const exact = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).every(key => keys.includes(key));
 const invalid = () => new Error('راجع إعدادات المعامل الافتراضية وتخصيص أنواع التركيبات.');
 
+/**
+ * The server stores an empty map as a JSON array (`[]`), because PHP encodes an
+ * empty associative array that way. Accept that shape, and a setting written
+ * before a key existed, so an empty or partial value still opens the screen.
+ * Anything else is left untouched for the strict validator below to judge.
+ */
+const normalizeRoutingShape = (input: unknown): unknown => {
+  if (!isRecord(input)) return input;
+  const shaped: Record<string, unknown> = { ...input };
+  if (shaped.defaultLabs === undefined || (Array.isArray(shaped.defaultLabs) && shaped.defaultLabs.length === 0)) shaped.defaultLabs = {};
+  if (shaped.overrides === undefined) shaped.overrides = [];
+  return shaped;
+};
+
 export function cloneProstheticRouting(input?: unknown): ProstheticRoutingSettings {
   if (input === undefined) return { defaultLabs: {}, overrides: [] };
   return validateProstheticRouting(input);
 }
 
 /** Optional references are checked only when the caller supplies the fresh catalogs. */
-export function validateProstheticRouting(input: unknown, labs?: readonly Lab[], materials?: readonly string[]): ProstheticRoutingSettings {
+export function validateProstheticRouting(rawInput: unknown, labs?: readonly Lab[], materials?: readonly string[]): ProstheticRoutingSettings {
+  const input = normalizeRoutingShape(rawInput);
   if (!isRecord(input) || !exact(input, ['defaultLabs', 'overrides']) || !isRecord(input.defaultLabs)
     || !exact(input.defaultLabs, ['fixed', 'removable']) || !Array.isArray(input.overrides) || input.overrides.length > 300) throw invalid();
   const defaultLabs: ProstheticRoutingSettings['defaultLabs'] = {};

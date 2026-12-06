@@ -61,7 +61,7 @@ test('canonical Rx separates Arabic identity, unchanged logo and numbered mixed-
   assert.match(html, /object-fit:contain;transform:none/);
   assert.match(html, /unicode-bidi:isolate/);
   assert.match(html, /<bdi dir="ltr">#501<\/bdi>/);
-  assert.match(html, /<bdi dir="ltr"[^>]+>2026-10-10<\/bdi>/);
+  assert.match(html, /<bdi dir="ltr"[^>]+>٢٠٢٦\/١٠\/١٠<\/bdi>/);
   assert.match(html, /<bdi dir="auto"[^>]+>دواء مصطنع 250 mg<\/bdi>/);
   for (const item of data.items) for (const value of [item.drugName, item.dosage, item.duration]) assert.ok(html.includes(value));
   assert.doesNotMatch(html, /scaleX|rotateY|transform:scale\(-/);

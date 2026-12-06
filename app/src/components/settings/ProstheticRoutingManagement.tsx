@@ -25,18 +25,22 @@ const copyDraft = (current: ProstheticRoutingSettings): ProstheticRoutingSetting
   defaultLabs: { ...current.defaultLabs }, overrides: current.overrides.map(entry => ({ ...entry })),
 });
 const money = (amount: number) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(amount);
+/** A stored value that fails validation must never take the whole app down. */
+const safeClone = (input: unknown): ProstheticRoutingSettings => {
+  try { return cloneProstheticRouting(input); } catch { return cloneProstheticRouting(); }
+};
 
 /** Private administration only. The parent must enforce owner/financial access. */
 export function ProstheticRoutingManagement({ value, labs, materials, onSave, onDirtyChange }: ProstheticRoutingManagementProps) {
   const prefix = `prosthetic-routing-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [draft, setDraft] = useState(() => cloneProstheticRouting(value));
-  const [saved, setSaved] = useState(() => cloneProstheticRouting(value));
+  const [draft, setDraft] = useState(() => safeClone(value));
+  const [saved, setSaved] = useState(() => safeClone(value));
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const busy = useRef(false);
-  const received = useRef(cloneProstheticRouting(value));
+  const received = useRef(safeClone(value));
   const draftRef = useRef(draft);
   const savedRef = useRef(saved);
   draftRef.current = draft;
@@ -45,7 +49,7 @@ export function ProstheticRoutingManagement({ value, labs, materials, onSave, on
   useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false); }, [dirty, onDirtyChange]);
 
   useEffect(() => {
-    const incoming = cloneProstheticRouting(value);
+    const incoming = safeClone(value);
     if (equal(incoming, received.current)) return;
     received.current = incoming;
     const clashes = !equal(draftRef.current, savedRef.current) && !equal(draftRef.current, incoming);

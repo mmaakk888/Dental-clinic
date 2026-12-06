@@ -15,6 +15,8 @@ import { getServiceGroup } from '../../utils/serviceCatalog';
 import { LabPaymentHistory } from './LabPaymentHistory';
 import './labView.css';
 import {isValidAppointmentDate} from '../appointments/appointmentScheduling';
+import DateField from '../common/DateField';
+import { formatDateDMY } from '../../utils/dateFormat';
 
 interface LabViewProps {
   labs: Lab[];
@@ -403,7 +405,7 @@ export const LabView: React.FC<LabViewProps> = ({
         }}>
         <option value="">اختر الخدمة لحساب المحجوز</option>
         {(patient?.sessions || []).filter(s => s.id === item.linkedSessionId || ((s.prosthetic || getServiceGroup(s.type) === 'prosthetic') && !labCases.some(c => c.patientId === item.patientId && c.linkedSessionId === s.id))).map(s =>
-          <option key={s.id} value={s.id}>{s.type} — {s.date} — {s.toothLabel || 'عام'}</option>)}
+          <option key={s.id} value={s.id}>{s.type} — {formatDateDMY(s.date)} — {s.toothLabel || 'عام'}</option>)}
       </select>
       {item.creationFingerprint && <p>ارتباط تلقائي ثابت بملف المريض؛ دفعاته تُسجّل داخل نفس الجلسة.</p>}
       {financial.linked ? <div className="grid grid-cols-2 gap-2">
@@ -425,7 +427,7 @@ export const LabView: React.FC<LabViewProps> = ({
 
   return (
     <div aria-busy={saving} className="lab-view space-y-4 max-w-7xl mx-auto py-2">
-      {isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patients={patients} crownPrices={crownPrices} examinationFee={examinationFee} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
+      {isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patients={patients} labs={labs} crownPrices={crownPrices} examinationFee={examinationFee} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
       {saving && <p role="status" className="rounded-xl bg-teal-50 p-3 text-sm text-teal-900">جارٍ تأكيد الحفظ…</p>}
       {/* View Header */}
       <div className="lab-page-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
@@ -569,7 +571,7 @@ export const LabView: React.FC<LabViewProps> = ({
               <input type="number" min="0.01" step="0.01" value={bulkAmount} onChange={e => setBulkAmount(e.target.value)} className="block w-full border rounded-xl p-3 mt-1" />
             </label>
             {bulkAllocations.map(a => <p key={a.caseId} className="text-sm">{labCases.find(c => c.id === a.caseId)?.patientName}: {a.amount.toLocaleString()} ج.م</p>)}
-            <label className="block text-sm">تاريخ الدفعة المجمعة<input type="date" aria-label="تاريخ الدفعة المجمعة للمعمل" value={bulkDate} onChange={e=>setBulkDate(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label>
+            <label className="block text-sm">تاريخ الدفعة المجمعة<DateField aria-label="تاريخ الدفعة المجمعة للمعمل" value={bulkDate} onChange={(iso: string) =>setBulkDate(iso)} className="block w-full border rounded-xl p-3 mt-1"/></label>
             {bulkAmount && !bulkAllocations.length && <p className="text-sm text-rose-700">أدخل مبلغاً أكبر من صفر ولا يتجاوز المستحق.</p>}
             <button type="button" disabled={!bulkAllocations.length || saving} className="rounded-xl bg-teal-800 text-white px-4 py-3 disabled:opacity-40" onClick={() => {
               const amount = Number(bulkAmount);
@@ -622,7 +624,7 @@ export const LabView: React.FC<LabViewProps> = ({
                             {c.subType} ({c.units} {c.unitLabel})
                           </span>
                         </div>
-                        <p className="text-slate-500 text-[11px]">تاريخ الطلب: {c.date} {c.note && `• ${c.note}`}</p>
+                        <p className="text-slate-500 text-[11px]">تاريخ الطلب: {formatDateDMY(c.date)} {c.note && `• ${c.note}`}</p>
                         {renderReservation(c)}
                       </div>
 
@@ -848,7 +850,7 @@ export const LabView: React.FC<LabViewProps> = ({
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap pt-1 font-mono">
-                          <span>📅 إرسال للمعمل: {c.date}</span>
+                          <span>📅 إرسال للمعمل: {formatDateDMY(c.date)}</span>
                           {c.deliveryExpectedDate && (
                             <span className={statusInfo.key === 'delayed' ? 'text-rose-600 font-bold' : 'text-slate-600'}>
                               ⏱️ موعد الاستلام: {c.deliveryExpectedDate}
@@ -1028,7 +1030,7 @@ export const LabView: React.FC<LabViewProps> = ({
               <label className="block text-xs font-bold">الخدمة المسجلة في ملف المريض
                 <select value={caseSessionId} onChange={e => setCaseSessionId(e.target.value)} className="w-full border rounded-xl p-3 mt-1">
                   <option value="">اختر جلسة تركيبة مسجلة</option>
-                  {(patients.find(p => p.id === casePatientId)?.sessions || []).filter(s => (s.prosthetic || getServiceGroup(s.type) === 'prosthetic') && !labCases.some(c => c.patientId === casePatientId && c.linkedSessionId === s.id)).map(s => <option key={s.id} value={s.id}>{s.type} — {s.date} — {s.toothLabel || 'عام'}</option>)}
+                  {(patients.find(p => p.id === casePatientId)?.sessions || []).filter(s => (s.prosthetic || getServiceGroup(s.type) === 'prosthetic') && !labCases.some(c => c.patientId === casePatientId && c.linkedSessionId === s.id)).map(s => <option key={s.id} value={s.id}>{s.type} — {formatDateDMY(s.date)} — {s.toothLabel || 'عام'}</option>)}
                 </select>
                 <span className="block mt-1 font-normal text-slate-500">الربط يتابع الدفعات الموجودة ولا يضيف تكلفة جديدة للمريض.</span>
               </label>
@@ -1085,10 +1087,9 @@ export const LabView: React.FC<LabViewProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   تاريخ التسليم المتوقع من المعمل
                 </label>
-                <input
-                  type="date"
+                <DateField
                   value={caseDeliveryDate}
-                  onChange={e => setCaseDeliveryDate(e.target.value)}
+                  onChange={(iso: string) => setCaseDeliveryDate(iso)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono"
                 />
               </div>
@@ -1142,7 +1143,7 @@ export const LabView: React.FC<LabViewProps> = ({
             <div className="lab-payment-case-context"><strong>{selectedPaymentCase.patientName} <bdi>#{selectedPaymentCase.fileNo}</bdi></strong><span>{selectedPaymentCase.subType} · {selectedPaymentCase.units} {selectedPaymentCase.unitLabel}</span><span>المعمل: {selectedPaymentCase.labName}</span></div>
             <LabPaymentHistory key={selectedPaymentCase.id} cases={[selectedPaymentCase]} currentMonth={todayStr.slice(0, 7)} title="دفعات المعمل لهذه الحالة" />
             {selectedPaymentRemaining > 0 ? <form onSubmit={handleSaveLabPayment} aria-busy={saving} className="space-y-4"><fieldset disabled={saving} className="contents">
-              <label className="block text-sm">تاريخ السداد<input type="date" aria-label="تاريخ سداد المعمل" value={paymentDate} onChange={e=>setPaymentDate(e.target.value)} required className="block w-full border rounded-xl p-3 mt-1"/></label>
+              <label className="block text-sm">تاريخ السداد<DateField aria-label="تاريخ سداد المعمل" value={paymentDate} onChange={(iso: string) =>setPaymentDate(iso)} required className="block w-full border rounded-xl p-3 mt-1"/></label>
               <label className="block text-sm">ملاحظة الدفعة (اختياري)<input aria-label="ملاحظة دفعة المعمل" value={paymentNote} maxLength={2000} onChange={e=>setPaymentNote(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label>
               <div>
                 <label htmlFor="input-lab-payment" className="block text-xs font-bold text-slate-700 mb-1">
