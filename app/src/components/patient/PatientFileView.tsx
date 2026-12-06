@@ -739,6 +739,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{patient.age} سنة{patientGender && ` · ${patientGender}`}</span>
               {patient.mobile && <span className="patient-file-phone"><Phone aria-hidden="true" /><bdi dir="ltr">{patient.mobile}</bdi></span>}
               <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate || 'لا توجد زيارات'}</bdi></span>
+              <span className="patient-file-created"><FileText aria-hidden="true" />تاريخ إنشاء الملف <bdi dir="ltr">{patient.firstVisit || '—'}</bdi></span>
             </div>
           </div>
         </div>

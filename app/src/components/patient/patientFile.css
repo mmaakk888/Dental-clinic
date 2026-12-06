@@ -27,7 +27,7 @@
 .patient-file-name h1 { font-size: clamp(18px, 2vw, 26px); line-height: 1.55; font-weight: 900; color: #172d34; overflow-wrap: anywhere; }
 .patient-file-meta { flex-wrap: wrap; column-gap: 14px; row-gap: 5px; color: #566b75; font-size: 12px; line-height: 1.7; }
 .patient-file-phone { display: inline-flex; align-items: center; gap: 5px; color: #146859; font-weight: 800; }
-.patient-file-demographics, .patient-file-last-visit { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.patient-file-demographics, .patient-file-last-visit, .patient-file-created { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .patient-file-meta svg { width: 14px; height: 14px; }
 .patient-file-meta bdi { font-variant-numeric: tabular-nums; }
 .patient-file-whatsapp { background: #ebf8f0; color: #126943; border: 1px solid #c9e8d5; }
