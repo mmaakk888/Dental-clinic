@@ -54,7 +54,13 @@ function harness(initialProps: Record<string, any> = props) {
     setProps(patch: Record<string, any>) { currentProps = { ...currentProps, ...patch }; render(); },
     clickLabel(label: string) { find(item => item.type === 'button' && text(item).trim() === label).props.onClick(); render(); },
     clickAria(label: string) { find(item => item.type === 'button' && item.props['aria-label'] === label).props.onClick(); render(); },
-    change(label: string, value: string) { find(item => item.props['aria-label'] === label).props.onChange({ target: { value } }); render(); },
+    change(label: string, value: string) {
+      const item = find(entry => entry.props['aria-label'] === label);
+      // DateField hands back an ISO string; every other control takes a change event.
+      if (typeof item.type === 'function' && (item.type as any).name === 'DateField') item.props.onChange(value);
+      else item.props.onChange({ target: { value } });
+      render();
+    },
     async submit() { await find(item => item.type === 'form').props.onSubmit({ preventDefault() {} }); render(); },
   };
 }

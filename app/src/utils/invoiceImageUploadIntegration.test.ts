@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { invoiceFinancialDraft } from './invoiceFinancialDraft';
 import { assertUniqueSupplierInvoice } from './expenseUtils';
 import { isValidAppointmentDate } from '../components/appointments/appointmentScheduling';
+import { formatDateTimeDMY } from './dateFormat';
 
 const summary = new URL('../components/summary/SummaryView.tsx', import.meta.url);
 const ocr = new URL('../components/summary/InvoiceOcrModal.tsx', import.meta.url);
@@ -207,7 +208,7 @@ function saveHarness(changes: Record<string, any> = {}) {
     supplierName: 'مورد مصطنع', title: '', existingExpenses: [], invoiceNumber: '', supplierPhone: '', supplierAddress: '',
     taxNumber: '', commercialRecord: '', paymentMethod: 'cash', category: 'supplies', currency: 'ج.م', notes: '',
     imagePreview: image.dataUrl, fieldConfidence: {}, priceVarianceAlerts: [], extractedData: null,
-    isValidAppointmentDate, assertUniqueSupplierInvoice,
+    isValidAppointmentDate, assertUniqueSupplierInvoice, formatDateTimeDMY,
     confirmSave: async (operation: () => any, success: () => void) => { await operation(); success(); }, ...changes };
   return { ...h, saved, save: callback(ocr, 'handleSave', deps) };
 }

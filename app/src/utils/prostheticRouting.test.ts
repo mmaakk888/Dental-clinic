@@ -35,9 +35,17 @@ test('defaults match normalized material and category; an override instead match
   assert.equal(resolved.service.name, 'اسم داخلي مختلف');
 });
 
+test('routing settings load when the stored value is empty or partial, including the server array shape', () => {
+  const empty = { defaultLabs: {}, overrides: [] };
+  assert.deepEqual(cloneProstheticRouting({ defaultLabs: [], overrides: [] }), empty);
+  assert.deepEqual(cloneProstheticRouting({}), empty);
+  assert.deepEqual(cloneProstheticRouting({ defaultLabs: [] }), empty);
+  assert.deepEqual(cloneProstheticRouting({ defaultLabs: { fixed: 'lab-1' } }), { defaultLabs: { fixed: 'lab-1' }, overrides: [] });
+});
+
 test('routing settings reject unknown keys, malformed records, unsafe identifiers and normalized duplicate overrides', () => {
   const row = { kind: 'fixed', material: 'زيركون', labId: 'specific', labServiceId: 'exact-service' };
-  const invalid: unknown[] = [null, [], {}, { defaultLabs: {}, overrides: [], unknown: true },
+  const invalid: unknown[] = [null, [], { defaultLabs: {}, overrides: [], unknown: true },
     { defaultLabs: { other: 'default' }, overrides: [] }, { defaultLabs: { fixed: ' default' }, overrides: [] },
     { defaultLabs: { fixed: '__proto__' }, overrides: [] }, { defaultLabs: {}, overrides: 'not-array' },
     { defaultLabs: {}, overrides: [{ ...row, kind: 'other' }] }, { defaultLabs: {}, overrides: [{ ...row, material: '' }] },
