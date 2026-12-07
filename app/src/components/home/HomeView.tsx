@@ -12,7 +12,7 @@ import { buildHomePatientSearch, searchHomePatients } from '../../utils/homePati
 import {hasPatientFile} from '../../utils/patientFileIdentity';
 import { getHomeClockDisplay } from '../../utils/homeClock';
 import { useHomeClock } from '../../hooks/useHomeClock';
-import { getHomeLayout } from '../../utils/homeLayout';
+import { DEFAULT_SECTION_ORDER, getHomeLayout, isHomeLayoutCustomized } from '../../utils/homeLayout';
 import { DashboardActionButton, DashboardMetricCard as MetricCard, type DashboardTone as Tone } from './DashboardPrimitives';
 import './HomeView.css';
 
@@ -69,7 +69,8 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
   const canFinance = canAccessView(user, 'summary');
   const actionAccess = getHomeActionAccess(user);
   const layout = useMemo(() => getHomeLayout(labels), [labels]);
-  const visibleSections = layout.sectionOrder.filter(key => !layout.hiddenSections.includes(key));
+  const sectionOrder = isHomeLayoutCustomized(labels) ? layout.sectionOrder : DEFAULT_SECTION_ORDER;
+  const visibleSections = sectionOrder.filter(key => !layout.hiddenSections.includes(key));
   const canViewCollections = canPerformAction(user, 'view_today_collections');
   const canViewRemaining = canPerformAction(user, 'view_remaining_balance');
   const canViewExpenses = canFinance && canPerformAction(user, 'view_expenses');
@@ -80,6 +81,10 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
     { id: 'report', allowed: actionAccess.report && !!onOpenDailyReport, title: 'التقرير اليومي', note: 'من دفع والخدمات المنفذة · للعرض', icon: <FileText />, tone: 'teal' as Tone, run: onOpenDailyReport, dialog: true },
     { id: 'invoice', allowed: actionAccess.invoice && !isPrivacyMode && !!onOpenInvoiceModal, title: 'إضافة فاتورة مصروف', note: 'صورة الفاتورة والأصناف · مراجعة أولًا', icon: <Receipt />, tone: 'rose' as Tone, run: onOpenInvoiceModal, dialog: true },
   ].filter(action => action.allowed);
+  // Two everyday actions stay big; the rest sit in one compact row so the
+  // day's figures are what he sees first on a phone.
+  const primaryActions = actions.filter(action => action.id === 'walkin' || action.id === 'payment');
+  const secondaryActions = actions.filter(action => action.id !== 'walkin' && action.id !== 'payment');
 
   const stats = useMemo(() => {
     const dayAppointments = appointments
@@ -173,17 +178,22 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
       {key === 'actions' && actions.length > 0 && <section className="home-actions-panel" data-home-section="actions" aria-labelledby="home-actions-title">
         <div className="home-section-heading"><h2 id="home-actions-title">إجراءات اليوم</h2><p>اختصارات حسب صلاحيات حسابك</p></div>
         <div className="home-action-grid">
-          {actions.map(action => <DashboardActionButton key={action.id} className={`home-action-${action.id}`}
+          {primaryActions.map(action => <DashboardActionButton key={action.id} className={`home-action-${action.id}`}
             title={action.title} note={action.note} icon={action.icon} tone={action.tone} dialog={action.dialog} onClick={action.run!} />)}
         </div>
+        {secondaryActions.length > 0 && <div className="home-secondary-actions" role="group" aria-label="أدوات أخرى">
+          {secondaryActions.map(action => <button key={action.id} type="button" className={`home-secondary-action home-action-${action.id}`}
+            onClick={action.run!} aria-haspopup={action.dialog ? 'dialog' : undefined}>
+            <span aria-hidden="true">{action.icon}</span><span>{action.title}</span>
+          </button>)}
+        </div>}
       </section>}
 
       {key === 'metrics' && (canAppointments || canViewCollections || canViewRemaining || canLab) && <section className="dashboard-metrics" data-home-section="metrics" aria-label="ملخص اليوم">
         {canAppointments && <MetricCard title="مواعيد اليوم" value={stats.dayAppointments.length} note={stats.waiting + ' في الانتظار · ' + stats.completed + ' تم الحضور'} icon={<Calendar />} tone="amber" onClick={() => onNavigate('appointments')} />}
-        {canViewCollections && <MetricCard title="تحصيل اليوم" value={money(stats.collected, isPrivacyMode)} note={actionAccess.report ? 'من دفع اليوم والخدمات المسجلة' : 'إجمالي المبالغ المحصّلة اليوم'} icon={<Banknote />} tone="emerald"
+        {canViewCollections && <MetricCard className="dashboard-card--primary" title="تحصيل اليوم" value={money(stats.collected, isPrivacyMode)} note={actionAccess.report ? 'من دفع اليوم والخدمات المسجلة' : 'إجمالي المبالغ المحصّلة اليوم'} icon={<Banknote />} tone="emerald"
           onClick={actionAccess.report && onOpenDailyReport ? onOpenDailyReport : undefined} />}
         {canViewRemaining && <MetricCard title="الأرصدة المتبقية" value={money(stats.outstanding, isPrivacyMode)} note="مستحقات ملفات المرضى" icon={<WalletCards />} tone="rose" onClick={canFinance ? () => onNavigate('summary') : undefined} />}
-        {canLab && <MetricCard title="حالات المعمل" value={activeLabCount} note="حالات لم تُغلق بعد" icon={<Crown />} tone="purple" onClick={() => onNavigate('lab')} />}
       </section>}
 
         {key === 'schedule' && canAppointments && <section className="dashboard-panel" data-home-section="schedule">

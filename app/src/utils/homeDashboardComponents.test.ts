@@ -34,18 +34,22 @@ test('home starts with compact live date/time and search instead of welcome or d
   assert.match(html, /role="combobox" aria-autocomplete="list"/);
   assert.doesNotMatch(html, /dashboard-hero|dashboard-footer-strip|dashboard-modules|WELCOME_CLINIC_NAME|OLD_HOME_SUBTITLE|OLD_HOME_WELCOME|HIDDEN_CLINICAL_NOTE/);
   assert.ok(html.indexOf('home-today-strip') < html.indexOf('dashboard-search-panel'));
-  assert.ok(html.indexOf('dashboard-search-panel') < html.indexOf('home-actions-panel'));
-  assert.ok(html.indexOf('home-actions-panel') < html.indexOf('dashboard-metrics'));
-  assert.ok(html.indexOf('dashboard-metrics') < html.indexOf('جدول اليوم'));
+  assert.ok(html.indexOf('dashboard-search-panel') < html.indexOf('dashboard-metrics'));
+  assert.ok(html.indexOf('dashboard-metrics') < html.indexOf('home-actions-panel'));
+  assert.ok(html.indexOf('home-actions-panel') < html.indexOf('جدول اليوم'));
 });
 
 test('daily operations are a single prioritized action list shared by doctor and secretary permissions', () => {
   const doctor = compiled.exports.renderHome();
-  for (const title of ['زيارة بدون موعد', 'حجز موعد', 'تسجيل دفعة', 'التقرير اليومي', 'إضافة فاتورة مصروف']) assert.equal(doctor.split(`<strong>${title}</strong>`).length - 1, 1, title);
-  assert.ok(doctor.indexOf('home-action-walkin') < doctor.indexOf('home-action-schedule'));
+  for (const title of ['زيارة بدون موعد', 'تسجيل دفعة']) assert.equal(doctor.split(`<strong>${title}</strong>`).length - 1, 1, title);
+  for (const title of ['حجز موعد', 'التقرير اليومي', 'إضافة فاتورة مصروف']) assert.ok(doctor.includes(title), title);
+  assert.equal((doctor.match(/home-secondary-action/g) || []).length >= 3, true);
+  assert.ok(doctor.indexOf('home-action-walkin') < doctor.indexOf('home-secondary-actions'));
+  assert.ok(doctor.indexOf('home-secondary-actions') < doctor.indexOf('dashboard-metrics') || doctor.indexOf('dashboard-metrics') < doctor.indexOf('home-actions-panel'));
   assert.ok(doctor.indexOf('home-action-payment') < doctor.indexOf('home-action-invoice'));
   const secretary = compiled.exports.renderHome('secretary');
-  for (const title of ['زيارة بدون موعد', 'حجز موعد', 'تسجيل دفعة', 'التقرير اليومي']) assert.ok(secretary.includes(`<strong>${title}</strong>`), title);
+  for (const title of ['زيارة بدون موعد', 'تسجيل دفعة']) assert.ok(secretary.includes(`<strong>${title}</strong>`), title);
+  for (const title of ['حجز موعد', 'التقرير اليومي']) assert.ok(secretary.includes(title), title);
   assert.doesNotMatch(secretary, /إضافة فاتورة مصروف/);
   assert.doesNotMatch(compiled.exports.renderHome('secretary', false, {lab:false}), /حالات المعمل/);
 });

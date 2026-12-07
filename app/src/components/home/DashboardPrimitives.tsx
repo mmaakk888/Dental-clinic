@@ -25,8 +25,8 @@ export const DashboardActionButton: React.FC<{
 
 export const DashboardMetricCard: React.FC<{
   title: string; value: React.ReactNode; note: string; icon: React.ReactNode;
-  tone: DashboardTone; onClick?: () => void; disabled?: boolean;
-}> = ({ title, value, note, icon, tone, onClick, disabled }) => {
+  tone: DashboardTone; onClick?: () => void; disabled?: boolean; className?: string;
+}> = ({ title, value, note, icon, tone, onClick, disabled, className = '' }) => {
   const content = <>
     <span aria-hidden="true" className={`dashboard-icon ${tones[tone].icon}`}>{icon}</span>
     <span className="mt-4 block text-2xl font-black text-slate-950 sm:text-3xl">{value}</span>
@@ -34,6 +34,6 @@ export const DashboardMetricCard: React.FC<{
     <span className="mt-1 block text-xs font-medium text-slate-500">{note}</span>
   </>;
   return onClick
-    ? <button type="button" disabled={disabled} onClick={() => { if (!disabled) onClick(); }} className={`dashboard-card text-start ${tones[tone].hover}`}>{content}</button>
-    : <div className="dashboard-card text-start">{content}</div>;
+    ? <button type="button" disabled={disabled} onClick={() => { if (!disabled) onClick(); }} className={`dashboard-card text-start ${tones[tone].hover} ${className}`}>{content}</button>
+    : <div className={`dashboard-card text-start ${className}`}>{content}</div>;
 };

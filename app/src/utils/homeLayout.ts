@@ -7,6 +7,14 @@ export const HOME_SECTIONS: readonly { key: HomeSectionKey; label: string; descr
   { key: 'followUp', label: 'تنبيهات المتابعة', description: 'الحالات المفتوحة وعدم الحضور ومصروفات اليوم للمصرّح له.' },
 ];
 const keys = HOME_SECTIONS.map(section => section.key);
+
+/** Numbers first on a phone: the day's figures sit above the shortcuts. */
+export const DEFAULT_SECTION_ORDER: HomeSectionKey[] = ['metrics', 'actions', 'schedule', 'followUp'];
+
+/** True only when the clinic saved its own section order; a fallback must not override the phone default. */
+export function isHomeLayoutCustomized(labels: unknown): boolean {
+  return isRecord(labels) && isRecord(labels.homeLayout) && Array.isArray(labels.homeLayout.sectionOrder);
+}
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Read-time fallback only. Missing legacy settings retain the existing home. */
