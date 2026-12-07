@@ -1,5 +1,6 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowRight, Sliders, Palette, Layout, FileSpreadsheet, Users, ShieldAlert, Check, Trash2, MessageCircle, Pill, Cloud, CloudUpload, CloudDownload, RefreshCw, Database, Server, CheckCircle2, ChevronLeft, ChevronDown, X } from 'lucide-react';
+import { lazyWithRetry } from '../../utils/lazyRetry';
 import { ThemeSettings, UILabels, User, Patient, ClinicContact, Appointment, Lab, LabService, LabCase, Expense, WhatsappSettings, DrugCatalogItem, MaterialUsage } from '../../types';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import type { ContactImportInput, ContactImportSummary } from '../../utils/contactTransfer';
@@ -21,16 +22,16 @@ import {PortableBackupPanel} from './PortableBackupPanel';
 import {ScreenLoader} from '../common/ScreenLoader';
 
 // Editors are loaded when first opened, not together with the settings shell.
-const IdentityAppearance = lazy(() => import('./IdentityAppearance').then(module => ({ default: module.IdentityAppearance })));
-const ContentLayout = lazy(() => import('./ContentLayout').then(module => ({ default: module.ContentLayout })));
-const ServiceCatalogManagement = lazy(() => import('./ServiceCatalogManagement').then(module => ({ default: module.ServiceCatalogManagement })));
-const DrugCatalogManagement = lazy(() => import('./DrugCatalogManagement').then(module => ({ default: module.DrugCatalogManagement })));
-const UserAccountsManagement = lazy(() => import('./UserAccountsManagement').then(module => ({ default: module.UserAccountsManagement })));
-const AuditTrailView = lazy(() => import('./AuditTrailView').then(module => ({ default: module.AuditTrailView })));
-const WhatsAppManagement = lazy(() => import('./WhatsAppManagement').then(module => ({ default: module.WhatsAppManagement })));
-const DataTransferManagement = lazy(() => import('./DataTransferManagement').then(module => ({ default: module.DataTransferManagement })));
-const SystemUpdatePanel = lazy(() => import('./SystemUpdatePanel').then(module => ({ default: module.SystemUpdatePanel })));
-const PrescriptionTemplateManagement = lazy(() => import('./PrescriptionTemplateManagement').then(module => ({default: module.PrescriptionTemplateManagement})));
+const IdentityAppearance = lazyWithRetry(() => import('./IdentityAppearance').then(module => ({ default: module.IdentityAppearance })));
+const ContentLayout = lazyWithRetry(() => import('./ContentLayout').then(module => ({ default: module.ContentLayout })));
+const ServiceCatalogManagement = lazyWithRetry(() => import('./ServiceCatalogManagement').then(module => ({ default: module.ServiceCatalogManagement })));
+const DrugCatalogManagement = lazyWithRetry(() => import('./DrugCatalogManagement').then(module => ({ default: module.DrugCatalogManagement })));
+const UserAccountsManagement = lazyWithRetry(() => import('./UserAccountsManagement').then(module => ({ default: module.UserAccountsManagement })));
+const AuditTrailView = lazyWithRetry(() => import('./AuditTrailView').then(module => ({ default: module.AuditTrailView })));
+const WhatsAppManagement = lazyWithRetry(() => import('./WhatsAppManagement').then(module => ({ default: module.WhatsAppManagement })));
+const DataTransferManagement = lazyWithRetry(() => import('./DataTransferManagement').then(module => ({ default: module.DataTransferManagement })));
+const SystemUpdatePanel = lazyWithRetry(() => import('./SystemUpdatePanel').then(module => ({ default: module.SystemUpdatePanel })));
+const PrescriptionTemplateManagement = lazyWithRetry(() => import('./PrescriptionTemplateManagement').then(module => ({default: module.PrescriptionTemplateManagement})));
 
 function SettingsSectionContent({ label, children }: { label: string; children: React.ReactNode }) {
   return (

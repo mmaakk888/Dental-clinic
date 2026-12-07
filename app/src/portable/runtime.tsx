@@ -4,6 +4,9 @@ import type {Storage as LocalStorage} from '../utils/storage';
 import {DEFAULT_THEME,DEFAULT_UI_LABELS,DEFAULT_WHATSAPP_SETTINGS} from '../data/initialData';
 import {configureAiTransport} from '../services/aiTransport';
 import {normalizePrescriptionTemplate, type PrescriptionTemplate} from '../utils/prescriptionTemplate';
+import {reportServerHealth} from '../utils/serverHealth';
+
+function hostChallengePage(response:Response,payload:string){const type=(response.headers.get('content-type')||'').toLowerCase();if(type.includes('text/html'))return true;const head=payload.slice(0,400);return /<html|<script/i.test(head)&&/aes\.js|document\.cookie|_sec|challenge/i.test(payload);}
 type Snapshot={schemaVersion:1;revision:number;user:User;users:User[];domain:any;settings:any};
 export interface PortableRuntime {
  storage:typeof LocalStorage; currentUser():User|null; authenticate(username:string,password:string):Promise<User>;
@@ -31,8 +34,20 @@ export function createPortableRuntime(endpoint:URL):PortableRuntime {
  const emit=()=>listeners.forEach(listener=>listener());const clear=()=>{snapshot=null;version++;emit();};
  async function request(body?:unknown,query?:string){
   const target=new URL(endpoint);if(query)target.searchParams.set('action',query);if(!body&&!query&&snapshot)target.searchParams.set('since',String(snapshot.revision));
-  const response=await fetch(target,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{},...(body?{body:JSON.stringify(body)}:{})});
-  let value:any;try{value=await response.json();}catch{throw Error('الخادم لم يُرجع JSON؛ راجع إعداد PHP أو فحص المتصفح في الاستضافة.');}
+  const send=()=>fetch(target,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{},...(body?{body:JSON.stringify(body)}:{})});
+  let response=await send();
+  let payload=await response.text();
+  // The hosting layer sometimes answers with its anti-bot page (HTML, status 200)
+  // instead of the API payload. That page sets its own cookie, so one short retry
+  // usually passes. A challenge response is never a save confirmation.
+  if(hostChallengePage(response,payload)){reportServerHealth('challenge');await new Promise(resolve=>setTimeout(resolve,900));response=await send();payload=await response.text();}
+  let value:any;
+  try{value=JSON.parse(payload);}catch{
+    const challenged=hostChallengePage(response,payload);
+    reportServerHealth(challenged?'challenge':'down');
+    throw Error(challenged?'الاستضافة ردّت بصفحة فحص المتصفح بدل بيانات العيادة؛ لم يُسجَّل أي حفظ. أعد المحاولة بعد لحظات.':'تعذر قراءة رد الخادم؛ لم يُسجَّل أي حفظ. أعد المحاولة، وإذا تكرر راجع الاستضافة.');
+  }
+  reportServerHealth('ok');
   if(value.csrf)csrf=value.csrf;
   if(!response.ok||value.ok!==true){if(response.status===401||value.kind==='session')clear();throw Object.assign(Error(typeof value.error==='string'?value.error:'تعذر تأكيد العملية.'),{safeToEdit:value.safeToEdit===true});}return value;
  }

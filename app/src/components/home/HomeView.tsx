@@ -83,7 +83,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
 
   const stats = useMemo(() => {
     const dayAppointments = appointments
-      .filter(item => item.date === today)
+      .filter(item => item.date === today && item.status !== 'cancelled' && item.status !== 'apologized')
       .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const collected = canViewCollections && !isPrivacyMode
       ? calculateDailyCollections(patients, date => date === today).totalIncomeCollected : 0;

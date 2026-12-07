@@ -355,18 +355,21 @@ export const LabView: React.FC<LabViewProps> = ({
     });
   };
 
-  // Lab Cases for selected lab
-  const currentLabCases = selectedLab
-    ? labCases.filter(c => c.labId === selectedLab.id)
+  // Lab Cases for selected lab. A cancelled case is history: it is kept in the
+  // database for the audit trail and never rendered in the lab section.
+  const openLabCases = selectedLab
+    ? labCases.filter(c => c.labId === selectedLab.id && !c.cancelledAt)
     : [];
 
-  const currentLabTotal = currentLabCases.reduce((acc, c) => acc + c.labTotal, 0);
-  const currentLabPaid = currentLabCases.reduce((acc, c) => acc + c.labPaid, 0);
-  const currentLabRemain = currentLabCases.reduce((sum, item) => sum + Math.max(0, item.labTotal - item.labPaid), 0);
+  const currentLabTotal = openLabCases.reduce((acc, c) => acc + c.labTotal, 0);
+  const currentLabPaid = openLabCases.reduce((acc, c) => acc + c.labPaid, 0);
+  const currentLabRemain = openLabCases.reduce((sum, item) => sum + Math.max(0, item.labTotal - item.labPaid), 0);
 
   // Filtered Lab Cases
   const filteredCases = useMemo(() => {
     return labCases.filter(c => {
+      // Cancelled cases stay in the database only; they are never listed here.
+      if (c.cancelledAt) return false;
       // Filter by selected lab if in dedicated view
       if (selectedLabId && c.labId !== selectedLabId) return false;
 
@@ -400,7 +403,7 @@ export const LabView: React.FC<LabViewProps> = ({
     });
   }, [labCases, selectedLabId, labFilter, searchQuery, statusFilter, todayStr]);
 
-  const totalNetProfit = labCases.reduce((acc, c) => acc + getLabCaseFinancials(c, patients).collected - c.labTotal, 0);
+  const totalNetProfit = labCases.filter(c => !c.cancelledAt).reduce((acc, c) => acc + getLabCaseFinancials(c, patients).collected - c.labTotal, 0);
 
   const renderCoverage = (item: LabCase) => {
     if (item.cancelledAt) return null;
@@ -586,7 +589,7 @@ export const LabView: React.FC<LabViewProps> = ({
           {canViewFinancials && <details className="lab-disclosure bg-white rounded-2xl border border-slate-200">
             <summary>دفعة مجمعة وسجل المدفوعات</summary>
             <div className="p-4 pt-0 space-y-3">
-            <p className="text-sm text-slate-600">المحجوز حالياً: {currentLabCases.reduce((sum, c) => sum + getLabCaseFinancials(c, patients).reserved, 0).toLocaleString()} ج.م. توزع الدفعة على أقدم الحالات المستحقة.</p>
+            <p className="text-sm text-slate-600">المحجوز حالياً: {openLabCases.reduce((sum, c) => sum + getLabCaseFinancials(c, patients).reserved, 0).toLocaleString()} ج.م. توزع الدفعة على أقدم الحالات المستحقة.</p>
             <label className="block text-sm">مبلغ الدفعة (ج.م)
               <input type="number" min="0.01" step="0.01" value={bulkAmount} onChange={e => setBulkAmount(e.target.value)} className="block w-full border rounded-xl p-3 mt-1" />
             </label>
@@ -609,7 +612,7 @@ export const LabView: React.FC<LabViewProps> = ({
             </button>
             <p>كشف بالحالات في شهر تختاره، مع تكلفة كل حالة والمسدد والمتبقي للمعمل والمحصل من المريض — جاهز للمراجعة أمام فاتورة المعمل.</p>
           </div>}
-          {canViewFinancials && <LabPaymentHistory key={selectedLab.id} cases={currentLabCases} currentMonth={todayStr.slice(0, 7)} title={`دفعات معمل ${selectedLab.name}`} showCaseDetails collapsible />}
+          {canViewFinancials && <LabPaymentHistory key={selectedLab.id} cases={openLabCases} currentMonth={todayStr.slice(0, 7)} title={`دفعات معمل ${selectedLab.name}`} showCaseDetails collapsible />}
           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
             <h3 className="text-sm font-bold text-[#0f3d3e] font-tajawal">
               {canViewFinancials ? 'كتالوج خدمات وأسعار المعمل المعتمدة' : 'خدمات المعمل المعتمدة'}
@@ -628,14 +631,14 @@ export const LabView: React.FC<LabViewProps> = ({
           {/* Lab Cases List */}
           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
             <h3 className="text-base font-bold text-slate-800 font-tajawal">
-              حالات المعمل الحالية ({currentLabCases.length})
+              حالات المعمل الحالية ({openLabCases.length})
             </h3>
 
-            {currentLabCases.length === 0 ? (
+            {openLabCases.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-4">لا توجد حالات مسجلة لهذا المعمل بعد.</p>
             ) : (
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                {currentLabCases.map(c => {
+                {openLabCases.map(c => {
                   const isPaid = c.labPaid >= c.labTotal;
                   const remain = c.labTotal - c.labPaid;
 
@@ -650,11 +653,9 @@ export const LabView: React.FC<LabViewProps> = ({
                           <span className="text-[11px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md font-bold">
                             {c.subType} ({c.units} {c.unitLabel})
                           </span>
-                          {c.cancelledAt && <span className="text-[11px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md font-black">ملغاة</span>}
                           {renderCoverage(c)}
                         </div>
                         <p className="text-slate-500 text-[11px]">تاريخ الطلب: {formatDateDMY(c.date)} {c.note && `• ${c.note}`}</p>
-                        {c.cancelledAt && <p className="text-[11px] font-bold text-rose-700">ملغاة {c.cancelReason ? `— ${c.cancelReason}` : ''} · {formatDateDMY(c.cancelledAt.slice(0, 10))}</p>}
                         {renderReservation(c)}
                       </div>
 
@@ -671,7 +672,7 @@ export const LabView: React.FC<LabViewProps> = ({
                         </div>
 
                         <button type="button" className="lab-payment-history-button" onClick={() => openPaymentHistory(c)}>سجل دفعات المعمل</button>
-                        {onCancelLabCase && !c.cancelledAt && (
+                        {onCancelLabCase && (
                           <button type="button" className="lab-payment-history-button" onClick={() => setCancelCaseTarget(c)}>إلغاء الحالة</button>
                         )}
                         {remain > 0 && (
@@ -697,7 +698,7 @@ export const LabView: React.FC<LabViewProps> = ({
             description={canViewFinancials ? 'أضف المعمل، ثم حدّد خدماته وأسعاره من قسم أسعار المعامل.' : 'تظهر المعامل هنا بعد إضافتها من حساب الطبيب.'}
             ctaLabel={canViewFinancials ? 'إضافة معمل' : undefined} onCtaClick={canViewFinancials ? handleOpenAddLabModal : undefined} /></div>}
           {labs.map(lab => {
-            const cases = labCases.filter(c => c.labId === lab.id);
+            const cases = labCases.filter(c => c.labId === lab.id && !c.cancelledAt);
             const total = cases.reduce((sum, c) => sum + c.labTotal, 0);
             const paid = cases.reduce((sum, c) => sum + c.labPaid, 0);
             const remain = cases.reduce((sum, c) => sum + Math.max(0, c.labTotal - c.labPaid), 0);
@@ -1221,7 +1222,7 @@ export const LabView: React.FC<LabViewProps> = ({
         open
         title="إلغاء حالة معمل"
         subject={`${cancelCaseTarget.patientName} · ${cancelCaseTarget.subType} (${cancelCaseTarget.units} ${cancelCaseTarget.unitLabel}) · تكلفة ${cancelCaseTarget.labTotal} ج.م`}
-        consequence="الحالة تبقى في مكانها ومعلَّمة «ملغاة» مع السبب والتاريخ، وتخرج من حساب المعمل وكشف الحساب. المدفوع للمعمل على هذه الحالة يجب تسويته مع المعمل أولًا، وزيارتها في ملف المريض تُلغى بعدها."
+        consequence="الحالة تُلغى فتختفي من شاشة المعمل ومن حساباته، ويبقى أثرها محفوظًا في قاعدة البيانات للمراجعة. المدفوع للمعمل على هذه الحالة يجب تسويته مع المعمل أولًا، وزيارتها في ملف المريض تُلغى بعدها."
         busy={cancelCaseBusy}
         onClose={() => { if (!cancelCaseBusy) setCancelCaseTarget(null); }}
         onConfirm={async (reason) => {

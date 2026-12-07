@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, useCallback } from 'react';
 import type { ActiveView, Patient, Appointment, LabCase, Expense, User as UserType, DeviceMode, UILabels, NavigationOrigin } from '../../types';
 import { Sliders, Search, Eye, EyeOff, LogOut, Bell, ChevronDown, X, Wifi, WifiOff, AlertTriangle, Database, CloudOff, ArrowLeft } from 'lucide-react';
 import { useOfflineSyncStatus } from '../../hooks/useOfflineSyncStatus';
+import { useServerHealth } from '../../hooks/useServerHealth';
+import { SERVER_HEALTH_TEXT } from '../../utils/serverHealth';
+import { lazyWithRetry } from '../../utils/lazyRetry';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { canPerformAction, canAccessView } from '../../utils/rbac';
 import { buildClinicNotifications, countUnreadNotifications, getLocalNotificationDay } from '../../utils/clinicNotifications';
@@ -9,8 +12,8 @@ import { STORAGE_FAILURE_EVENT } from '../../utils/storage';
 import './HeaderNavbar.css';
 import {usePortableRuntime} from '../../portable/runtime';
 
-const GlobalSearchModal = lazy(() => import('./GlobalSearchModal').then(module => ({ default: module.GlobalSearchModal })));
-const NotificationCenterModal = lazy(() => import('./NotificationCenterModal').then(module => ({ default: module.NotificationCenterModal })));
+const GlobalSearchModal = lazyWithRetry(() => import('./GlobalSearchModal').then(module => ({ default: module.GlobalSearchModal })));
+const NotificationCenterModal = lazyWithRetry(() => import('./NotificationCenterModal').then(module => ({ default: module.NotificationCenterModal })));
 const EMPTY_RECORDS: never[] = [];
 const EMPTY_READ_KEYS: ReadonlySet<string> = new Set();
 type HeaderOverlay = 'account' | 'status' | 'search' | 'notifications' | null;
@@ -91,6 +94,8 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
   const today = useNotificationDay();
   const portable=usePortableRuntime();
   const { online, queued, pending, failed } = useOfflineSyncStatus(!portable);
+  const { health: serverHealth } = useServerHealth();
+  const networkDotClass = !online || serverHealth === 'down' ? 'is-offline' : serverHealth === 'challenge' ? 'is-warning' : serverHealth === 'ok' ? 'is-online' : '';
   const closeOverlay = useCallback(() => setOverlay(null), []);
   const sheetRef = useAppointmentDialog(overlay === 'account' || overlay === 'status', closeOverlay);
 
@@ -184,7 +189,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
             aria-haspopup="dialog" aria-expanded={overlay === 'status'} aria-controls="clinic-status-dialog">
             {storageWarning ? <AlertTriangle aria-hidden="true" /> : <Database aria-hidden="true" />}
             <span className="clinic-topbar-tool-label">{portable?(portable.pending()?'راجع الحفظ':'خادم العيادة'):storageWarning ? 'راجع الحفظ' : 'محلي'}</span>
-            <span aria-hidden="true" className={`clinic-topbar-network-dot ${online ? 'is-online' : ''}`} />
+            <span aria-hidden="true" className={`clinic-topbar-network-dot ${networkDotClass}`} />
           </button>
           <button type="button" className="clinic-topbar-tool clinic-topbar-bell" onClick={() => setOverlay('notifications')}
             aria-label={unreadCount ? `التنبيهات والإشعارات (${unreadCount} غير مقروء)` : 'التنبيهات والإشعارات — لا جديد'}
@@ -227,6 +232,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
             {storageWarning && <p role="alert" className="clinic-topbar-save-warning">ظهر خطأ حفظ خلال هذه الجلسة. راجع رسالة الخطأ وأعد المحاولة قبل إغلاق المسودة؛ لا تعتبر التعديل محفوظًا.</p>}
             <dl className="clinic-topbar-status-list">
               <div><dt>{online ? <Wifi aria-hidden="true" /> : <WifiOff aria-hidden="true" />}شبكة المتصفح</dt><dd>{online ? 'المتصفح يبلغ بتوفر شبكة' : 'المتصفح يبلغ بعدم الاتصال'}</dd></div>
+              <div><dt><Database aria-hidden="true" />خادم العيادة</dt><dd>{SERVER_HEALTH_TEXT[serverHealth]}</dd></div>
               <div><dt><CloudOff aria-hidden="true" />المزامنة بين الأجهزة</dt><dd>غير مفعّلة</dd></div>
               <div><dt>الرفع السحابي</dt><dd>لا يوجد رفع مشترك مؤكّد</dd></div>
               {queued > 0 && <div><dt>طابور محلي قديم</dt><dd>{queued.toLocaleString('ar-EG')} عملية — لم تُرفع</dd></div>}

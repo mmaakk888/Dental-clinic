@@ -68,7 +68,8 @@
 .lab-dedicated-case > div, .lab-case-payment-controls { min-width: 0; }
 .lab-case-payment-controls { flex-wrap: wrap; }
 .lab-case-payment-controls > button { max-width: 100%; overflow-wrap: anywhere; }
-.lab-dedicated-case .lab-case-payment-controls > div { flex: 1 1 180px; max-width: 100%; }
+@media (min-width: 640px) { .lab-dedicated-case .lab-case-payment-controls > div { flex: 1 1 180px; max-width: 100%; } }
+.lab-dedicated-case .lab-case-payment-controls > div { max-width: 100%; }
 @media (min-width: 1024px) { .lab-view .lab-dedicated-case { grid-template-columns: minmax(0,1fr) minmax(280px,380px); } }
 @media (max-width: 480px) {
   .lab-payment-history { padding: 10px; }

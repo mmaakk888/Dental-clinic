@@ -117,11 +117,39 @@ final class Domain {
         $case['labTotal']=0;$case['status']='cancelled';$case['cancelledAt']=now();$case['cancelReason']=$reason;$case['cancelledBy']=$u['id'];
         $this->db->q('UPDATE dc_lab_cases SET total_cost_cents=0,payload=? WHERE id=?',[json($case),$row['id']]);
     }
+    /** Undo a mistaken cancellation: the record, its money and its receipts come back exactly as they were. */
+    private function restoreVisit(array $u,array $args):void {
+        $row=$this->db->one('SELECT * FROM dc_visits WHERE id=?',[id((string)($args['id']??''))]);
+        if(!$row)reject('الزيارة غير موجودة.',404);
+        $v=decode($row['payload']);if(empty($v['cancelledAt']))reject('الزيارة ليست ملغاة.',409);
+        $total=money($v['originalAmount']??0);
+        unset($v['cancelledAt'],$v['cancelReason'],$v['cancelledBy'],$v['originalAmount']);
+        $v['amount']=$total/100;$v['remain']=$total/100;
+        $this->db->q('UPDATE dc_visits SET total_cents=?,payload=? WHERE id=?',[$total,json($v),$row['id']]);
+        foreach($this->db->q('SELECT * FROM dc_receipts WHERE visit_id=?',[$row['id']])->fetchAll() as $receipt){
+            $p=decode($receipt['payload']);if(empty($p['voidedAt'])||($p['voidSource']??'')!=='إلغاء زيارة')continue;
+            $amount=money($p['originalAmount']??0);
+            unset($p['voidedAt'],$p['voidReason'],$p['voidedBy'],$p['voidSource'],$p['originalAmount']);
+            $p['amount']=$amount/100;
+            $this->db->q('UPDATE dc_receipts SET amount_cents=?,payload=? WHERE id=?',[$amount,json($p),$receipt['id']]);
+        }
+    }
     public function apply(array $u,string $action,array $args):mixed {
         switch($action){
         case 'patient.save':permit($u,$action);return $this->store->saveProfile($args['value'],$args['originalId']??null);
-        case 'patient.delete':permit($u,$action);$p=$this->store->patient($args['id']);if(!empty(decode($p['payload'])['prescriptions'])||$this->db->one('SELECT id FROM dc_visits WHERE patient_id=?',[$p['id']])||$this->db->one('SELECT id FROM dc_appointments WHERE patient_id=?',[$p['id']]))reject('لا يمكن حذف ملف له تاريخ علاجي أو مالي؛ احتفظ به للمراجعة.');$this->db->q('UPDATE dc_patients SET archived=1 WHERE id=?',[$p['id']]);return null;
+        case 'patient.delete':permit($u,$action);$p=$this->store->patient($args['id']);
+            if(!empty(decode($p['payload'])['prescriptions']))reject('لا يمكن أرشفة ملف له روشتات محفوظة؛ احتفظ به للمراجعة.');
+            if($this->db->one('SELECT id FROM dc_visits WHERE patient_id=?',[$p['id']])){
+                foreach($this->db->q('SELECT payload FROM dc_visits WHERE patient_id=?',[$p['id']])->fetchAll() as $visitRow){$visit=decode($visitRow['payload']);if(empty($visit['cancelledAt']))reject('لا يمكن أرشفة ملف فيه زيارة غير ملغاة؛ ألغِ زياراته أولًا أو احتفظ به للمراجعة.');}
+                $collected=(int)$this->db->one('SELECT COALESCE(SUM(amount_cents),0) AS n FROM dc_receipts WHERE patient_id=?',[$p['id']])['n']+(int)$this->db->one('SELECT COALESCE(SUM(historical_paid_cents),0) AS n FROM dc_visits WHERE patient_id=?',[$p['id']])['n'];
+                if($collected>0)reject('لا يمكن أرشفة ملف عليه تحصيل قائم؛ ألغِ الدفعات أولًا.');
+            }
+            if($this->db->one("SELECT id FROM dc_appointments WHERE patient_id=? AND status NOT IN ('cancelled','apologized','no_show')",[$p['id']]))reject('لا يمكن أرشفة ملف له موعد قائم.');
+            $this->db->q('UPDATE dc_patients SET archived=1 WHERE id=?',[$p['id']]);return null;
         case 'visit.save':return $this->visit($u,$args['patientId'],$args['value']);
+        case 'visit.restore':permit($u,'visit.cancel');$this->restoreVisit($u,$args);return null;
+        case 'patient.restore':permit($u,'patient.delete');$key=text((string)($args['id']??''),128);$row=$this->db->one('SELECT id FROM dc_patients WHERE file_no=? OR id=?',[$key,$key]);if(!$row)reject('الملف غير موجود.',404);$this->db->q('UPDATE dc_patients SET archived=0 WHERE id=?',[$row['id']]);return null;
+        case 'contacts.restore':permit($u,'contacts.delete');$row=$this->db->one('SELECT id FROM dc_contacts WHERE id=?',[id((string)($args['id']??''))]);if(!$row)reject('جهة الاتصال غير موجودة.',404);$this->db->q('UPDATE dc_contacts SET archived=0 WHERE id=?',[$row['id']]);return null;
         case 'visit.cancel':permit($u,'visit.cancel');$this->cancelVisit($u,$args);return null;
         case 'receipt.cancel':permit($u,'receipt.cancel');$this->consentFinance($u);$this->cancelReceipt($u,$args);return null;
         case 'lab.cancel':permit($u,'lab.cancel');$this->cancelLabCase($u,$args);return null;

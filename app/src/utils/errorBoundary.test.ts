@@ -8,7 +8,7 @@ test('render fallback makes no save guarantee and never retains or displays raw 
   const secret = 'synthetic-record-and-token-never-render';
   const raw = new Error(secret);
   const derived = ErrorBoundary.getDerivedStateFromError();
-  assert.deepEqual(derived, { hasError: true });
+  assert.deepEqual(derived, { hasError: true, chunkFailure: false, reloading: false });
   const boundary = new ErrorBoundary({ children: React.createElement('span', null, 'healthy') });
   boundary.state = derived;
   const html = renderToStaticMarkup(boundary.render());

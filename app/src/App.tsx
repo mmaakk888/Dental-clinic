@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { ActiveView, NavigationOrigin, LabService, Patient, ClinicContact, Appointment, AppointmentStatus, Lab, LabCase, ThemeSettings, UILabels, User, DeviceMode, Session, MaterialUsage } from './types';
 import { Storage as BrowserStorage, STORAGE_FAILURE_EVENT, CLINIC_CONTENT_STORAGE_KEYS, SERVICE_CATALOG_STORAGE_KEYS, DRUG_CATALOG_STORAGE_KEY, LABS_STORAGE_KEY, CLINIC_DOMAIN_STORAGE_KEYS, WHATSAPP_SETTINGS_STORAGE_KEY, PRIVACY_MODE_STORAGE_KEY, PROSTHETIC_ROUTING_STORAGE_KEY } from './utils/storage';
 import type {PortableRuntime} from './portable/runtime';
@@ -42,26 +42,27 @@ import { LoginModal } from './components/auth/LoginModal';
 import { OfflineSyncBanner } from './components/common/OfflineSyncBanner';
 import { HomeView } from './components/home/HomeView';
 import { ScreenLoader } from './components/common/ScreenLoader';
+import { lazyWithRetry } from './utils/lazyRetry';
 import {activeFontStylesheet} from './utils/fontStylesheet';
 import {hasPatientFile} from './utils/patientFileIdentity';
-const UnfiledVisitView = lazy(() => import('./components/contacts/UnfiledVisitView').then(m=>({default:m.UnfiledVisitView})));
+const UnfiledVisitView = lazyWithRetry(() => import('./components/contacts/UnfiledVisitView').then(m=>({default:m.UnfiledVisitView})));
 
 // Code-split views & modals via React.lazy for ultra-fast mobile startup and reduced bundle size
-const PatientsView = lazy(() => import('./components/patients/PatientsView').then(m => ({ default: m.PatientsView })));
-const ClinicContacts = lazy(() => import('./components/settings/ClinicContacts').then(m => ({ default: m.ClinicContacts })));
-const PatientFileView = lazy(() => import('./components/patient/PatientFileView').then(m => ({ default: m.PatientFileView })));
-const AppointmentsView = lazy(() => import('./components/appointments/AppointmentsView').then(m => ({ default: m.AppointmentsView })));
-const LabView = lazy(() => import('./components/lab/LabView').then(m => ({ default: m.LabView })));
-const SummaryView = lazy(() => import('./components/summary/SummaryView').then(m => ({ default: m.SummaryView })));
-const SettingsView = lazy(() => import('./components/settings/SettingsView').then(m => ({ default: m.SettingsView })));
-const HomePaymentModal = lazy(() => import('./components/home/HomePaymentModal').then(m => ({ default: m.HomePaymentModal })));
+const PatientsView = lazyWithRetry(() => import('./components/patients/PatientsView').then(m => ({ default: m.PatientsView })));
+const ClinicContacts = lazyWithRetry(() => import('./components/settings/ClinicContacts').then(m => ({ default: m.ClinicContacts })));
+const PatientFileView = lazyWithRetry(() => import('./components/patient/PatientFileView').then(m => ({ default: m.PatientFileView })));
+const AppointmentsView = lazyWithRetry(() => import('./components/appointments/AppointmentsView').then(m => ({ default: m.AppointmentsView })));
+const LabView = lazyWithRetry(() => import('./components/lab/LabView').then(m => ({ default: m.LabView })));
+const SummaryView = lazyWithRetry(() => import('./components/summary/SummaryView').then(m => ({ default: m.SummaryView })));
+const SettingsView = lazyWithRetry(() => import('./components/settings/SettingsView').then(m => ({ default: m.SettingsView })));
+const HomePaymentModal = lazyWithRetry(() => import('./components/home/HomePaymentModal').then(m => ({ default: m.HomePaymentModal })));
 
-const QuickWalkInModal = lazy(() => import('./components/walkin/QuickWalkInModal').then(m => ({ default: m.QuickWalkInModal })));
-const DailyReportModal = lazy(() => import('./components/reports/DailyReportModal').then(m => ({ default: m.DailyReportModal })));
-const ApprovalQueueModal = lazy(() => import('./components/common/ApprovalQueueModal').then(m => ({ default: m.ApprovalQueueModal })));
-const SmartScheduleModal = lazy(() => import('./components/appointments/SmartScheduleModal').then(m => ({ default: m.SmartScheduleModal })));
-const InvoiceOcrModal = lazy(() => import('./components/summary/InvoiceOcrModal').then(m => ({ default: m.InvoiceOcrModal })));
-const EndodonticHelperModal = lazy(() => import('./components/patient/EndodonticHelperModal').then(m => ({ default: m.EndodonticHelperModal })));
+const QuickWalkInModal = lazyWithRetry(() => import('./components/walkin/QuickWalkInModal').then(m => ({ default: m.QuickWalkInModal })));
+const DailyReportModal = lazyWithRetry(() => import('./components/reports/DailyReportModal').then(m => ({ default: m.DailyReportModal })));
+const ApprovalQueueModal = lazyWithRetry(() => import('./components/common/ApprovalQueueModal').then(m => ({ default: m.ApprovalQueueModal })));
+const SmartScheduleModal = lazyWithRetry(() => import('./components/appointments/SmartScheduleModal').then(m => ({ default: m.SmartScheduleModal })));
+const InvoiceOcrModal = lazyWithRetry(() => import('./components/summary/InvoiceOcrModal').then(m => ({ default: m.InvoiceOcrModal })));
+const EndodonticHelperModal = lazyWithRetry(() => import('./components/patient/EndodonticHelperModal').then(m => ({ default: m.EndodonticHelperModal })));
 
 function ViewFallbackLoader() {
   return (
@@ -1265,7 +1266,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
   const now = new Date();
   const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todayApptCount = useMemo(() => appointments.filter(a => a.date === todayISO).length, [appointments, todayISO]);
-  const activeLabCount = useMemo(() => labCases.filter(c => !['completed','delivered'].includes(c.status)).length, [labCases]);
+  const activeLabCount = useMemo(() => labCases.filter(c => !c.cancelledAt && !['completed','delivered'].includes(c.status)).length, [labCases]);
 
   // Gatekeeper: If no authenticated user, show ONLY full-screen login interface
   if (!currentUser) {
