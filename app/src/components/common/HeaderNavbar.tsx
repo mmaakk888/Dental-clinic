@@ -162,7 +162,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
         <button type="button" className="clinic-topbar-account" onClick={() => setOverlay('account')}
           aria-label={`قائمة الحساب: ${currentUser?.name || 'حساب العيادة'}`} aria-expanded={overlay === 'account'}
           aria-haspopup="dialog" aria-controls="clinic-account-dialog">
-          <span className="clinic-topbar-avatar" aria-hidden="true">{currentUser?.name?.charAt(0) || 'ع'}</span>
+          <span className="clinic-topbar-avatar" aria-hidden="true">{currentUser?.name?.charAt(0) || 'ع'}<span className={`clinic-topbar-network-dot ${networkDotClass}`} /></span>
           <span className="clinic-topbar-account-text">
             <span className="clinic-topbar-name">{currentUser?.name || clinicName || 'عيادة الأسنان'}</span>
             <span className="clinic-topbar-meta">{getRoleLabel(currentUser?.role)}<span aria-hidden="true"> · </span>{clinicName || 'عيادة الأسنان'}</span>
@@ -182,14 +182,6 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
             title={isPrivacyMode ? 'المبالغ مخفية — اضغط لإظهارها' : 'إخفاء المبالغ المالية'}>
             {isPrivacyMode ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             <span className="clinic-topbar-tool-label">{isPrivacyMode ? 'المبالغ مخفية' : 'إخفاء المبالغ'}</span>
-          </button>
-          <button type="button" className={`clinic-topbar-tool clinic-topbar-status ${storageWarning ? 'clinic-topbar-tool--warning' : ''}`}
-            onClick={() => setOverlay('status')} aria-label={portable ? 'حالة الموقع: خادم العيادة، عرض التفاصيل' : storageWarning ? 'حالة الموقع: ظهر خطأ حفظ، راجع التفاصيل' : 'حالة الموقع: تخزين محلي، عرض التفاصيل'}
-            title={portable?'حفظ PHP وMySQL — تفاصيل الاتصال والنسخ الاحتياطي':'تخزين محلي في هذا المتصفح — تفاصيل الشبكة والنسخ الاحتياطي'}
-            aria-haspopup="dialog" aria-expanded={overlay === 'status'} aria-controls="clinic-status-dialog">
-            {storageWarning ? <AlertTriangle aria-hidden="true" /> : <Database aria-hidden="true" />}
-            <span className="clinic-topbar-tool-label">{portable?(portable.pending()?'راجع الحفظ':'خادم العيادة'):storageWarning ? 'راجع الحفظ' : 'محلي'}</span>
-            <span aria-hidden="true" className={`clinic-topbar-network-dot ${networkDotClass}`} />
           </button>
           <button type="button" className="clinic-topbar-tool clinic-topbar-bell" onClick={() => setOverlay('notifications')}
             aria-label={unreadCount ? `التنبيهات والإشعارات (${unreadCount} غير مقروء)` : 'التنبيهات والإشعارات — لا جديد'}
@@ -214,10 +206,11 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = React.memo(({
         <div className="clinic-topbar-sheet-body overflow-y-auto">
           {overlay === 'account' ? <>
             <div className="clinic-topbar-profile-card">
-              <span className="clinic-topbar-avatar" aria-hidden="true">{currentUser?.name?.charAt(0) || 'ع'}</span>
+              <span className="clinic-topbar-avatar" aria-hidden="true">{currentUser?.name?.charAt(0) || 'ع'}<span className={`clinic-topbar-network-dot ${networkDotClass}`} /></span>
               <div><h3>{currentUser?.name || 'حساب العيادة'}</h3><p dir="ltr">@{currentUser?.username}</p>
                 <span>{getRoleLabel(currentUser?.role)} · {clinicName || 'عيادة الأسنان'}</span></div>
             </div>
+            <button type="button" className="clinic-topbar-menu-action" onClick={() => setOverlay('status')}><Database aria-hidden="true" /><span>حالة الموقع والبيانات<small>{portable ? 'خادم العيادة والحفظ والنسخ الاحتياطي' : 'التخزين المحلي والنسخ الاحتياطي'}</small></span><ArrowLeft aria-hidden="true" /></button>
             <button type="button" className="clinic-topbar-menu-action" onClick={() => setOverlay('search')}><Search aria-hidden="true" /><span>البحث الشامل<small>اسم المريض، رقم الملف، أو الموبايل</small></span><ArrowLeft aria-hidden="true" /></button>
             {canSettings && <button type="button" className="clinic-topbar-menu-action" onClick={() => navigateFromSheet('settings')}><Sliders aria-hidden="true" /><span>إعدادات العيادة<small>الهوية والخدمات والحسابات والبيانات</small></span><ArrowLeft aria-hidden="true" /></button>}
             <p className="clinic-topbar-note">التنقل بين الأقسام متاح من الشريط السفلي. إخفاء المبالغ لا يحوّل الصفحة إلى شاشة مريض مستقلة.</p>

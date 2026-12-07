@@ -3,7 +3,7 @@
 .clinic-topbar button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .clinic-topbar-account { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; max-width: 440px; flex: 1 1 auto; text-align: right; border-radius: 14px; padding: 4px 6px; border: 1px solid transparent; background: transparent; cursor: pointer; }
 .clinic-topbar-account:hover { background: #f8fafc; border-color: #e2e8f0; }
-.clinic-topbar-avatar { display: flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 11px; color: #fff; background: var(--primary, #4f46e5); font-size: 16px; font-weight: 800; }
+.clinic-topbar-avatar { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 11px; color: #fff; background: var(--primary, #4f46e5); font-size: 16px; font-weight: 800; }
 .clinic-topbar-account-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .clinic-topbar-name,.clinic-topbar-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clinic-topbar-name { font-size: 13px; font-weight: 800; }

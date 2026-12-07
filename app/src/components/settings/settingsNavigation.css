@@ -332,3 +332,9 @@
     transition: none;
   }
 }
+
+/* One line, one title: the current section is the button that changes it. */
+.settings-mobile-nav { padding: 8px; }
+.settings-mobile-nav-change { flex: 1; justify-content: flex-start; gap: 10px; padding: 4px 6px; border: 0; background: transparent; }
+.settings-mobile-nav-change strong { flex: 1; min-width: 0; text-align: start; color: #17262a; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.settings-mobile-nav-change .settings-mobile-nav-icon { flex: 0 0 36px; height: 36px; }

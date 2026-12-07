@@ -113,11 +113,12 @@ if(!activeSettingsSection)return null;
       <div ref={mobileSettingsAnchor} className="settings-mobile-nav-anchor" style={settingsToolbarLayout.pinned ? { height: settingsToolbarLayout.height } : undefined}>
         <div ref={mobileSettingsToolbar} className={`settings-mobile-nav${settingsToolbarLayout.pinned ? ' is-pinned' : ''}`}
           style={settingsToolbarLayout.pinned ? { left: settingsToolbarLayout.left, width: settingsToolbarLayout.width } : undefined}>
-          <span aria-hidden="true" className="settings-mobile-nav-icon">{activeSettingsSection.icon}</span>
-          <div className="settings-mobile-nav-title"><small>القسم الحالي</small><strong aria-live="polite">{activeSettingsSection.label}</strong></div>
           <button type="button" className="settings-mobile-nav-change" aria-haspopup="dialog" aria-expanded={isSettingsPickerOpen}
+            aria-label={`القسم الحالي: ${activeSettingsSection.label}. تغيير القسم`}
             aria-controls="settings-section-picker" onClick={() => setIsSettingsPickerOpen(true)}>
-            تغيير القسم <ChevronDown aria-hidden="true" />
+            <span aria-hidden="true" className="settings-mobile-nav-icon">{activeSettingsSection.icon}</span>
+            <strong aria-live="polite">{activeSettingsSection.label}</strong>
+            <ChevronDown aria-hidden="true" />
           </button>
         </div>
       </div>
