@@ -79,3 +79,36 @@ export function resolveProstheticLab(settings: ProstheticRoutingSettings, labs: 
   }
   return { lab: candidates[0], service: services[0] };
 }
+
+export interface ProstheticLabResolution {
+  lab?: Lab;
+  service?: LabService;
+  unitPrice?: number;
+  labCost?: number;
+  problem?: 'no-lab' | 'no-service' | 'no-price';
+}
+
+/**
+ * The same routing the server applies when it saves a prosthetic: an explicit
+ * override for (kind, material) wins, otherwise the default lab for the kind.
+ * Returns the lab, its own service row and the cost that row implies, so the
+ * form can show the supplier and the cost instead of saving silently.
+ */
+export function previewProstheticLabCost(routing: ProstheticRoutingSettings | undefined, labs: readonly Lab[],
+  kind: ProstheticKind, material: string, units: number): ProstheticLabResolution {
+  const settings = routing ?? { defaultLabs: {}, overrides: [] };
+  const route = (settings.overrides ?? []).find(row => row.kind === kind && normalizeServiceName(row.material) === normalizeServiceName(material));
+  const labId = route?.labId ?? settings.defaultLabs?.[kind];
+  if (!labId) return { problem: 'no-lab' };
+  const lab = labs.find(candidate => candidate.id === labId);
+  if (!lab) return { problem: 'no-lab' };
+  const services = lab.services ?? [];
+  const service = route
+    ? services.find(candidate => candidate.id === route.labServiceId)
+    : services.find(candidate => candidate.category === kind && normalizeServiceName(candidate.name) === normalizeServiceName(material));
+  if (!service) return { lab, problem: 'no-service' };
+  const price = Number(service.price);
+  if (!Number.isFinite(price) || price <= 0) return { lab, service, problem: 'no-price' };
+  const billed = (service as LabService & { billingBasis?: string }).billingBasis === 'per-case' ? 1 : Math.max(1, units);
+  return { lab, service, unitPrice: price, labCost: Math.round(price * billed * 100) / 100 };
+}

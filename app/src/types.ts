@@ -289,6 +289,7 @@ export interface LabService {
   name: string; // e.g. "PFM", "زيركون", "نص طقم", "طقم كامل", "حافظ مسافة"
   unitLabel: string; // e.g. "طربوش", "طقم", "وحدة"
   price: number; // cost charged by lab
+  billingBasis?: 'per-unit' | 'per-case';
 }
 
 export interface Lab {

@@ -22,6 +22,7 @@ import { formatDateDMY } from '../../utils/dateFormat';
 
 interface LabViewProps {
   labs: Lab[];
+  prostheticRouting?: import('../../utils/prostheticRouting').ProstheticRoutingSettings;
   labCases: LabCase[];
   patients: Patient[];
   crownPrices: Record<string, number>;
@@ -50,6 +51,7 @@ export const LabView: React.FC<LabViewProps> = ({
   labCases,
   patients,
   crownPrices,
+  prostheticRouting,
   examinationFee,
   onSaveProstheticOrder,
   canRegisterPayment = false,
@@ -450,7 +452,7 @@ export const LabView: React.FC<LabViewProps> = ({
 
   return (
     <div aria-busy={saving} className="lab-view space-y-4 max-w-7xl mx-auto py-2">
-      {isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patients={patients} labs={labs} crownPrices={crownPrices} examinationFee={examinationFee} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
+      {isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patients={patients} labs={labs} routing={prostheticRouting} showLabCost={canViewFinancials} crownPrices={crownPrices} examinationFee={examinationFee} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
       {saving && <p role="status" className="rounded-xl bg-teal-50 p-3 text-sm text-teal-900">جارٍ تأكيد الحفظ…</p>}
       {/* View Header */}
       <div className="lab-page-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">

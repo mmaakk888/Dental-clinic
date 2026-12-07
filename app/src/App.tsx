@@ -1394,6 +1394,8 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 serviceTypes={serviceTypes}
                 labs={labs}
                 crownPrices={crownPrices}
+                prostheticRouting={prostheticRouting}
+                showLabCost={canPerformAction(currentUser, 'view_lab_costs') && !isPrivacyMode}
                 clinicalPrices={clinicalPrices}
                 examinationFee={examinationFee}
                 clinicName={clinicName}
@@ -1457,6 +1459,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
             canAccessView(currentUser, 'lab') ? (
               <LabView
                 labs={labs}
+                prostheticRouting={prostheticRouting}
                 labCases={labCases}
                 patients={filePatients}
                 crownPrices={crownPrices}

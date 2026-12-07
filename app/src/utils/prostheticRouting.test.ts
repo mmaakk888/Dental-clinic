@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Lab } from '../types';
-import { cloneProstheticRouting, resolveProstheticLab, validateProstheticRouting } from './prostheticRouting';
+import { cloneProstheticRouting, previewProstheticLabCost, resolveProstheticLab, validateProstheticRouting } from './prostheticRouting';
 
 const labs: Lab[] = [
   { id: 'default', name: 'معمل اختبار', services: [
@@ -68,4 +68,21 @@ test('fresh reference validation rejects deleted or ambiguous catalogs instead o
     ? { ...lab, services: lab.services.map(service => ({ ...service, category: 'removable' as const })) } : lab), ['زيركون']));
   assert.throws(() => validateProstheticRouting({ defaultLabs: { fixed: 'deleted' }, overrides: [] }, labs));
   assert.deepEqual(validateProstheticRouting({ defaultLabs: {}, overrides: [] }, [], []), { defaultLabs: {}, overrides: [] });
+});
+
+test('the prosthetic form previews the lab and its own cost, and never reports a zero price as a cost', () => {
+  const labs = [{ id: 'lab-1', name: 'معمل وهمي', phone: '', address: '', notes: '', services: [
+    { id: 'svc-z', category: 'fixed' as const, name: 'زيركون', unitLabel: 'وحدة', price: 550 },
+    { id: 'svc-p', category: 'fixed' as const, name: 'بورسلين', unitLabel: 'وحدة', price: 0 },
+  ] }];
+  const routing = { defaultLabs: { fixed: 'lab-1' }, overrides: [] };
+  const zircon = previewProstheticLabCost(routing, labs, 'fixed', 'زيركون', 2);
+  assert.equal(zircon.problem, undefined);
+  assert.equal(zircon.lab?.name, 'معمل وهمي');
+  assert.equal(zircon.labCost, 1100);
+  const free = previewProstheticLabCost(routing, labs, 'fixed', 'بورسلين', 1);
+  assert.equal(free.problem, 'no-price');
+  assert.equal(free.labCost, undefined);
+  assert.equal(previewProstheticLabCost({ defaultLabs: {}, overrides: [] }, labs, 'fixed', 'زيركون', 1).problem, 'no-lab');
+  assert.equal(previewProstheticLabCost(routing, labs, 'removable', 'زيركون', 1).problem, 'no-lab');
 });

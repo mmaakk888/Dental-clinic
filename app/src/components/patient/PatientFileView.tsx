@@ -69,6 +69,8 @@ interface PatientFileViewProps {
   serviceTypes: string[];
   labs: Lab[];
   crownPrices: Record<string, number>;
+  prostheticRouting?: import('../../utils/prostheticRouting').ProstheticRoutingSettings;
+  showLabCost?: boolean;
   clinicalPrices?: Record<string, number>;
   examinationFee?: number;
   isPrivacyMode?: boolean;
@@ -106,6 +108,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   serviceTypes,
   labs,
   crownPrices,
+  prostheticRouting,
+  showLabCost = false,
   clinicalPrices = {},
   examinationFee = DEFAULT_EXAMINATION_FEE,
   isPrivacyMode = false,
@@ -745,7 +749,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
 
   return (
     <div className="patient-file font-tajawal antialiased text-slate-800" dir="rtl">
-      {canEditPatients && isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patient={patient} labs={labs} crownPrices={crownPrices} examinationFee={configuredExamFee} initialToothId={prostheticTooth} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
+      {canEditPatients && isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patient={patient} labs={labs} routing={prostheticRouting} showLabCost={showLabCost} crownPrices={crownPrices} examinationFee={configuredExamFee} initialToothId={prostheticTooth} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
       {canUseWhatsApp && isWhatsAppOpen && <WhatsAppComposer key={patient.id} patient={patient} appointments={appointments} settings={whatsappSettings} clinicName={clinicName} canViewPatientFinance={canRevealRemainingBalance} onAuthorizeSend={onAuthorizeWhatsappSend} readSettings={readWhatsappSettings} cloudActions={cloudWhatsAppActions} onClose={() => setIsWhatsAppOpen(false)} />}
 
       <div className="patient-file-overview">
