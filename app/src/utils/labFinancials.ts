@@ -26,6 +26,10 @@ export function getLabCaseFinancials(item: LabCase, patients: Patient[]) {
     reserved: Math.max(0, sumFinancialAmounts([Math.min(collected, cost), -paid])),
     remaining: Math.max(0, sumFinancialAmounts([cost, -paid])),
     availableToClinic: Math.max(0, sumFinancialAmounts([collected, -cost])),
+    /** Derived only: patient collections on the linked service reach the lab cost of this case. */
+    covered: Boolean(session) && Math.round(cost * 100) > 0 && Math.round(collected * 100) >= Math.round(cost * 100),
+    /** How much patient collection is still missing before the case covers its lab cost. */
+    coverageGap: Math.max(0, sumFinancialAmounts([cost, -collected])),
   };
 }
 

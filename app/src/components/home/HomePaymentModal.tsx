@@ -1,9 +1,11 @@
 import React, { useDeferredValue, useMemo, useState, useRef } from 'react';
 import { Banknote, Search, X } from 'lucide-react';
-import { Patient } from '../../types';
+import { LabCase, Patient } from '../../types';
 import {patientFileLabel} from '../../utils/patientFileIdentity';
 import { getPatientFinancialSummary } from '../../utils/financials';
 import { paymentSessionRemaining as remainingFor, validateHomePayment } from '../../utils/homePayment';
+import { getProstheticCoverageHint } from '../../utils/prostheticCoverage';
+import { ProstheticCoverageHint } from '../common/ProstheticCoverageHint';
 import { buildHomePatientSearch, searchHomePatients } from '../../utils/homePatientSearch';
 import { localDateISO } from '../appointments/appointmentScheduling';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
@@ -14,6 +16,7 @@ import { formatDateDMY } from '../../utils/dateFormat';
 
 interface Props {
   patients: Patient[];
+  labCases?: LabCase[];
   showRemaining: boolean;
   onClose: () => void;
   onSave: (patientId: string, sessionId: string, installment: { amount: number; date: string }) => void | Promise<void>;
@@ -23,7 +26,7 @@ interface Props {
 const amountFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
 const money = (value: number) => amountFormat.format(value) + ' ج.م';
 
-export function HomePaymentModal({ patients, showRemaining, onClose, onSave, onOpenPatient }: Props) {
+export function HomePaymentModal({ patients, labCases, showRemaining, onClose, onSave, onOpenPatient }: Props) {
   const { showToast } = useToastAndConfirm();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -37,6 +40,7 @@ export function HomePaymentModal({ patients, showRemaining, onClose, onSave, onO
   const dialogRef = useAppointmentDialog(true, closeDialog);
   const patient = useMemo(() => patients.find(item => item.id === patientId), [patients, patientId]);
   const sessions = patient?.sessions.filter(item => remainingFor(item) > 0) || [];
+  const prostheticHint = useMemo(() => getProstheticCoverageHint(patient, labCases), [patient, labCases]);
   const searchIndex = useMemo(() => buildHomePatientSearch(patients), [patients]);
   const results = useMemo(() => searchHomePatients(searchIndex, deferredQuery, 20, true), [searchIndex, deferredQuery]);
 
@@ -99,6 +103,7 @@ export function HomePaymentModal({ patients, showRemaining, onClose, onSave, onO
             <option value="">اختر الخدمة</option>{sessions.map(session => <option key={session.id} value={session.id}>{session.type} · {formatDateDMY(session.date)}{showRemaining ? ` · متبقي ${money(remainingFor(session))}` : ''}</option>)}
           </select> : <div className="rounded-xl bg-slate-50 p-4 text-slate-600"><p>لا توجد خدمة بمبلغ مستحق للتحصيل.</p>
             <button type="button" className="mt-2 min-h-[44px] font-bold text-indigo-700" onClick={() => { onOpenPatient(patient.id); onClose(); }}>{patient.withoutFile?'عرض الزيارة':'فتح ملف المريض'}</button></div>}
+          <ProstheticCoverageHint hint={prostheticHint} currentSessionId={sessionId} onUseProstheticSession={id => { setSessionId(id); setAmount(''); }} />
         </div>}
         <div className="space-y-2"><label htmlFor="home-payment-amount" className="block font-bold text-slate-800">٣. المبلغ المحصّل الآن (ج.م)</label>
           <input id="home-payment-amount" type="number" min="0.01" step="0.01" required disabled={!patient || !sessionId} value={amount} onChange={event => setAmount(event.target.value)} inputMode="decimal" placeholder="0.00"

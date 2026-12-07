@@ -8,6 +8,8 @@ export interface PaymentInstallment {
   createdAt?: string;
   voidedAt?: string;
   voidReason?: string;
+  /** Original amount kept on a cancelled payment; the live amount becomes zero. */
+  originalAmount?: number;
 }
 
 export interface ExpenseItem {
@@ -215,6 +217,11 @@ export interface Session {
   rootCanalStatus?: 'access_cleaning' | 'working_length' | 'canal_filled' | 'impression' | 'final_restoration';
   /** Patient-facing price snapshot only; never supplier cost or lab identity. */
   prosthetic?: { kind: 'fixed' | 'removable'; material: string; units: number; unitPrice: number };
+  /** Cancelled records stay visible in place and drop out of every total. */
+  cancelledAt?: string;
+  cancelReason?: string;
+  cancelledBy?: string;
+  originalAmount?: number;
 }
 
 export interface GeneralPayment {
@@ -316,8 +323,12 @@ export interface LabCase {
   date: string; // Dispatch/Sent date
   deliveryExpectedDate?: string; // Expected delivery date
   note?: string;
-  status: 'pending' | 'ready' | 'delivered' | 'delayed' | 'completed';
+  status: 'pending' | 'ready' | 'delivered' | 'delayed' | 'completed' | 'cancelled';
   paymentsLog?: PaymentInstallment[];
+  cancelledAt?: string;
+  cancelReason?: string;
+  cancelledBy?: string;
+  originalLabTotal?: number;
 }
 
 export interface ThemeSettings {

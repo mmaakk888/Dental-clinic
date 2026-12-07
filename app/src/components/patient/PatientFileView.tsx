@@ -18,6 +18,7 @@ import {
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import { useConfirmedAction } from '../common/useConfirmedAction';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
+import { CancelReasonDialog } from '../common/CancelReasonDialog';
 import { useDialogDraftClose } from '../common/useDialogCloseGuard';
 import { ExaminationFeeToggle } from '../common/ExaminationFeeToggle';
 import { ToothSelectionGrid } from '../common/ToothSelectionGrid';
@@ -27,7 +28,7 @@ import {
 } from '../../utils/toothUtils';
 import { BalanceProgressMeter } from '../common/FinancialBadge';
 import { PatientFinancialOverview } from './PatientFinancialOverview';
-import { DEFAULT_EXAMINATION_FEE, getClinicalServicePrice, getServiceGroup, parseCatalogPrice } from '../../utils/serviceCatalog';
+import { DEFAULT_EXAMINATION_FEE, getClinicalServicePrice, getServiceGroup, isProstheticServiceName, parseCatalogPrice, PROSTHETIC_SERVICE_REDIRECT } from '../../utils/serviceCatalog';
 import { buildAppointmentReminderText, cleanEgyptianPhone } from '../../utils/whatsappUtils';
 import { normalizeContactPhone } from '../../utils/clinicContacts';
 import type { ProtectedWhatsAppActions } from '../../utils/whatsappSafety';
@@ -35,6 +36,8 @@ import { AppointmentStatusModal, APPOINTMENT_STATUS_CONFIGS } from '../appointme
 import { getPatientFinancialSummary, getSessionCollected, sumFinancialAmounts } from '../../utils/financials';
 import {patientSessionTimeline, patientReceiptTimeline} from '../../utils/patientTimeline';
 import { getPatientCollectionPresentation, getPatientSessionReceiptLimit } from '../../utils/patientCollection';
+import { getProstheticCoverageHint } from '../../utils/prostheticCoverage';
+import { ProstheticCoverageHint } from '../common/ProstheticCoverageHint';
 import { appointmentTimeMinutes, findAppointmentConflicts, isValidAppointmentDate } from '../appointments/appointmentScheduling';
 import '../patients/patientDirectory.css';
 import './patientFile.css';
@@ -77,6 +80,9 @@ interface PatientFileViewProps {
   onSaveSession: (patientId: string, session: Omit<Session, 'id'>) => void | Promise<void>;
   onSaveProstheticOrder?: (input: ProstheticOrderInput) => void | Promise<void>;
   onAddPaymentInstallment: (patientId: string, sessionId: string, installment: { amount: number; date: string }) => void | Promise<void>;
+  onCancelVisit?: (sessionId: string, reason: string) => void | Promise<void>;
+  onCancelPayment?: (paymentId: string, reason: string) => void | Promise<void>;
+  labCases?: LabCase[];
   onUpdatePatient: (patientData: Omit<Patient, 'sessions' | 'payments'>, baseline?: Patient) => void | Promise<void>;
   onDeletePatient: (patientId: string) => void | Promise<void>;
   onSaveAppointment?: (appt: Omit<Appointment, 'id'> & { id?: string }, baseline?: Appointment) => void | Promise<void>;
@@ -114,6 +120,9 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   onRxDirtyChange,
   onSaveProstheticOrder,
   onAddPaymentInstallment,
+  onCancelVisit,
+  onCancelPayment,
+  labCases,
   onUpdatePatient,
   onDeletePatient,
   onSaveAppointment,
@@ -206,6 +215,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     });
     return toothSet.size;
   }, [patient.sessions]);
+
+  const prostheticHint = useMemo(() => getProstheticCoverageHint(patient, labCases), [patient, labCases]);
 
   const labCasesCount = useMemo(() => {
     return patient.sessions.filter(s => {
@@ -418,7 +429,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   };
 
   // Service Form State
-  const clinicalServices = serviceTypes.filter(name => getServiceGroup(name) === 'clinical');
+  const clinicalServices = serviceTypes.filter(name => getServiceGroup(name) === 'clinical' && !isProstheticServiceName(name, crownPrices));
   const firstService = clinicalServices[0] || '';
   const configuredExamFee = parseCatalogPrice(examinationFee).valid ? examinationFee : DEFAULT_EXAMINATION_FEE;
   const getDefaultPrice = (name: string): number | '' => Object.prototype.hasOwnProperty.call(clinicalPrices, name)
@@ -439,13 +450,28 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
   const [isPaymentAmountDefault, setIsPaymentAmountDefault] = useState(false);
   const [paymentDate, setPaymentDate] = useState<string>(clinicToday());
+  const [cancelTarget, setCancelTarget] = useState<{ kind: 'visit' | 'payment'; id: string; subject: string } | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
   const paymentSession = patient.sessions.find(session => session.id === selectedSessionForPayment?.id);
   const paymentPresentation = getPatientCollectionPresentation(patient, paymentSession, canRevealRemainingBalance);
   const serviceDraft = { serviceType, manualAmount, paidNow, serviceDate, includeExaminationFee, treatmentStage, rootCanalStatus, serviceNotes };
   const closeToothService = useDialogDraftClose(!!toothSheetId, saving, () => setToothSheetId(null), serviceDraft);
   const closeService = useDialogDraftClose(isServiceModalOpen, saving, () => setIsServiceModalOpen(false), { ...serviceDraft, selectedToothId });
-  const closePayment = useDialogDraftClose(isPaymentModalOpen, saving, () => setIsPaymentModalOpen(false), { paymentAmount, paymentDate });
-  const closeAppointment = useDialogDraftClose(isApptModalOpen, saving, () => setIsApptModalOpen(false), { apptDate, apptTime, apptType, apptDoctor, apptDuration, apptNotes });
+  const runCancel = async (reason: string) => {
+    if (!cancelTarget) return;
+    setCancelBusy(true);
+    try {
+      await run(async () => {
+        if (cancelTarget.kind === 'visit') await onCancelVisit?.(cancelTarget.id, reason);
+        else await onCancelPayment?.(cancelTarget.id, reason);
+      }, () => showToast(cancelTarget.kind === 'visit' ? 'تم إلغاء الزيارة. السجل باقٍ في مكانه للمراجعة.' : 'تم إلغاء الدفعة وأُعيد حساب المتبقي.', 'success'));
+      setCancelTarget(null);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'تعذّر تنفيذ الإلغاء. حاول مرة أخرى.', 'error');
+    } finally { setCancelBusy(false); }
+  };
+
+  const closePayment = useDialogDraftClose(isPaymentModalOpen, saving, () => setIsPaymentModalOpen(false), { paymentAmount, paymentDate });  const closeAppointment = useDialogDraftClose(isApptModalOpen, saving, () => setIsApptModalOpen(false), { apptDate, apptTime, apptType, apptDoctor, apptDuration, apptNotes });
   const closeEditPatient = useDialogDraftClose(isEditPatientModalOpen, saving, () => setIsEditPatientModalOpen(false), { editName, editMobile, editAge, editGender, editAllergy, editNotes });
   const toothDialogRef = useAppointmentDialog(!!toothSheetId && canEditPatients, closeToothService);
   const serviceDialogRef = useAppointmentDialog(isServiceModalOpen && canEditPatients, closeService);
@@ -512,6 +538,10 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     if (!canEditPatients) return;
     if (!clinicalServices.includes(serviceType)) {
       validationFail(toothSheetId ? 'toothServiceModal' : 'serviceModal', 'input-service-type', 'اختر خدمة موجودة في فهرس العيادة.');
+      return;
+    }
+    if (isProstheticServiceName(serviceType, crownPrices)) {
+      showToast(PROSTHETIC_SERVICE_REDIRECT, 'warning');
       return;
     }
 
@@ -942,6 +972,9 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                 <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">
                                   {s.type}
                                 </h4>
+                                {s.cancelledAt && (
+                                  <span className="text-[11px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md font-black">ملغاة</span>
+                                )}
                                 {s.toothLabel && (
                                   <span className="text-[11px] bg-slate-200 text-slate-800 px-2 py-0.5 rounded-md font-bold">
                                     {s.toothLabel}
@@ -949,13 +982,20 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                 )}
                               </div>
                               <time className="patient-session-date" dateTime={s.date}><Calendar aria-hidden="true" /> <bdi>{formatDateDMY(s.date)}</bdi></time>
+                              {s.cancelledAt && <p className="text-[11px] font-bold text-rose-700">ملغاة {s.cancelReason ? `— ${s.cancelReason}` : ''} · {formatDateDMY(s.cancelledAt.slice(0, 10))}</p>}
                             </div>
 
                             {/* Action & Meter */}
                             <div className="patient-session-actions">
+                              {onCancelVisit && canEditPatients && !s.cancelledAt && (
+                                <button type="button" disabled={saving} className="patient-session-collect" onClick={() => setCancelTarget({ kind: 'visit', id: s.id, subject: `${s.type} · ${formatDateDMY(s.date)}` })}>
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  <span>إلغاء</span>
+                                </button>
+                              )}
                               {s.treatmentCompletedAt && <span className="text-xs text-emerald-800 bg-emerald-50 rounded-lg p-2">انتهى العلاج · الحساب محفوظ</span>}
                               {canEditPatients && onCompleteTreatment && (s.treatmentCompletedAt || s.visitStatus==='follow_up' || s.treatmentStage && s.treatmentStage!=='single') && <button type="button" disabled={saving} className="patient-session-collect" onClick={()=>askConfirm({title:s.treatmentCompletedAt?'إعادة فتح المتابعة؟':'تأكيد انتهاء العلاج؟',message:'يتغير وضع المتابعة فقط؛ الخدمات والأسنان والدفعات والمتبقي محفوظون دون تغيير. للتركيبة يجب تسجيل التسليم أولًا.',confirmLabel:s.treatmentCompletedAt?'إعادة المتابعة':'إنهاء العلاج',onConfirm:async()=>{await run(()=>onCompleteTreatment(patient.id,s.id,!s.treatmentCompletedAt));}})}><CheckCircle2 size={16}/>{s.treatmentCompletedAt?'إعادة المتابعة':'إنهاء العلاج'}</button>}
-                              {canRegisterPayment && getPatientSessionReceiptLimit(patient,s) > 0 && (
+                              {canRegisterPayment && !s.cancelledAt && getPatientSessionReceiptLimit(patient,s) > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenPaymentModal(s)}
@@ -1015,6 +1055,9 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                     >
                                       <span>دفعة بتاريخ <bdi>{formatDateDMY(p.date)}</bdi>{p.voidedAt ? ' — ملغاة' : ''}</span>
                                       <bdi className={p.voidedAt ? 'text-slate-500 line-through' : 'text-emerald-800'}>{maskMoney(p.amount)}</bdi>
+                                      {onCancelPayment && canRegisterPayment && !p.voidedAt && (
+                                        <button type="button" disabled={saving} className="text-[11px] font-bold text-rose-600 underline" onClick={() => setCancelTarget({ kind: 'payment', id: p.id, subject: `دفعة ${maskMoney(p.amount)} بتاريخ ${formatDateDMY(p.date)}` })}>إلغاء الدفعة</button>
+                                      )}
                                     </div>
                                   ))}
                                 </div>
@@ -1649,6 +1692,10 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                   ))}
                 </select>
                 {paymentSession && <p className="patient-payment-context">الدفعة ستُسجّل على جلسة {sessionNumbers.get(paymentSession.id)} بتاريخ <bdi dir="ltr">{formatDateDMY(paymentSession.date)}</bdi> — {paymentSession.type}. تاريخ التحصيل أدناه مستقل عن تاريخ تنفيذ الخدمة.</p>}
+                <ProstheticCoverageHint hint={prostheticHint} currentSessionId={selectedSessionForPayment?.id} onUseProstheticSession={id => {
+                  const session = patient.sessions.find(record => record.id === id);
+                  if (session) { setSelectedSessionForPayment(session); setPaymentAmount(''); setIsPaymentAmountDefault(false); }
+                }} />
               </div>
 
               <div>
@@ -1924,7 +1971,17 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
       )}
 
       {/* Appointment Status Bottom Sheet / Modal */}
-      <AppointmentStatusModal
+      <CancelReasonDialog
+        open={!!cancelTarget}
+        title={cancelTarget?.kind === 'visit' ? 'إلغاء زيارة' : 'إلغاء دفعة'}
+        subject={cancelTarget?.subject ?? ''}
+        consequence={cancelTarget?.kind === 'visit'
+          ? 'السجل يبقى في مكانه ومعلَّم «ملغاة» مع السبب والتاريخ، ويخرج من كل الإجماليات والأرصدة والتقارير. أي دفعات مسجلة عليه تُلغى معه. لا يمكن التراجع من الشاشة.'
+          : 'الدفعة تبقى ظاهرة ومعلَّمة «ملغاة» مع السبب، ويُعاد المتبقي على المريض كما كان قبلها. لا يمكن التراجع من الشاشة.'}
+        busy={cancelBusy}
+        onClose={() => { if (!cancelBusy) setCancelTarget(null); }}
+        onConfirm={runCancel}
+      />      <AppointmentStatusModal
         appointment={canManageAppointments && onUpdateApptStatus ? patientStatusModalAppt : null}
         onClose={() => setPatientStatusModalAppt(null)}
         onSelectStatus={handlePatientSelectStatus}

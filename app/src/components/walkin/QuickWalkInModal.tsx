@@ -10,7 +10,7 @@ import { useDialogDraftClose } from '../common/useDialogCloseGuard';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import { useConfirmedAction } from '../common/useConfirmedAction';
 import { createPatientRegistrationIndex, findPatientRegistrationMatches } from '../../utils/patientRegistration';
-import { parseCatalogPrice } from '../../utils/serviceCatalog';
+import { isProstheticServiceName, parseCatalogPrice, PROSTHETIC_SERVICE_REDIRECT } from '../../utils/serviceCatalog';
 import { WalkInServicePicker } from './WalkInServicePicker';
 import { ExaminationFeeToggle } from '../common/ExaminationFeeToggle';
 import { ToothSelectionGrid } from '../common/ToothSelectionGrid';
@@ -27,6 +27,7 @@ interface QuickWalkInModalProps {
   defaultExamFee?: number;
   serviceTypes?: string[];
   clinicalPrices?: Record<string, number>;
+  crownPrices?: Record<string, number>;
   allowWithoutFile?: boolean;
   onSaveWalkInVisit: (data: {
     patient: { isNew: boolean; id: string; name: string; mobile: string; age: number; gender?: string; withoutFile?:boolean; confirmExistingFile?:boolean };
@@ -43,7 +44,7 @@ interface QuickWalkInModalProps {
 const amountFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
 const amountText = (value: number) => `${amountFormat.format(value)} ج.م`;
 
-export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onClose, patients, nextFileNo, contacts = [], defaultExamFee = 100, serviceTypes = [], clinicalPrices = {}, allowWithoutFile=false, onSaveWalkInVisit }) => {
+export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onClose, patients, nextFileNo, contacts = [], defaultExamFee = 100, serviceTypes = [], clinicalPrices = {}, crownPrices = {}, allowWithoutFile=false, onSaveWalkInVisit }) => {
   const { showToast } = useToastAndConfirm();
   const { saving, run } = useConfirmedAction();
   const committingRef = useRef(false);
@@ -91,6 +92,8 @@ export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onCl
   const treatment = services.reduce((sum, item) => sum + item.price, 0);
   const total = exam + treatment;
   const remaining = Math.max(0, total - paid - discount);
+  // Prosthetics belong to قسم التركيبات; this form must never capture one.
+  const prostheticTyped = services.some(item => isProstheticServiceName(item.name, crownPrices));
   const updateService = (id: string, patch: Partial<SessionServiceItem>) => setServices(previous => previous.map(item => item.id === id ? { ...item, ...patch } : item));
   const selectSearchPatient = (id: string, resultQuery: string) => {
     const current = patientSearch.current;
@@ -118,6 +121,7 @@ export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onCl
       if(withoutFile&&registrationMatches.some(m=>m.fileNo&&m.reason!=='name')&&!confirmExistingFile){showToast('راجع الملف الموجود وأكّد الزيارة المستقلة إن كان الرقم مشتركًا.', 'warning');return;}
       if (age && (!Number.isInteger(Number(age)) || Number(age) < 0 || Number(age) > 120)) { showToast('أدخل عمرًا صحيحًا من صفر إلى ١٢٠ سنة، أو اتركه فارغًا.', 'warning'); return; }
     }
+    if (prostheticTyped) { showToast(PROSTHETIC_SERVICE_REDIRECT, 'warning'); return; }
     if (services.some(item => draftPrices[item.id] === '')) { showToast('اكتب سعر كل خدمة قبل حفظ الزيارة؛ الصفر مقبول إذا كانت مجانية.', 'warning'); return; }
     const error = validateWalkInAmounts(exam, services, paid, discount);
     if (error) { showToast(error, 'warning'); return; }
@@ -173,6 +177,7 @@ export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onCl
             </div>;
           })}</div>
           <ExaminationFeeToggle selected={hasExamination} fee={configuredExamFee} onChange={setHasExamination} disabled={saving} />
+          {prostheticTyped && <p className="walkin-hint" role="alert">{PROSTHETIC_SERVICE_REDIRECT}</p>}
         </section>
         <details className="walkin-section walkin-details walkin-medical-details"><summary>تفاصيل طبية وملاحظات (اختياري)</summary><div className="walkin-grid">
           <label>الشكوى الرئيسية<input value={chiefComplaint} onChange={event => setChiefComplaint(event.target.value)} /></label><label>التشخيص<input value={diagnosis} onChange={event => setDiagnosis(event.target.value)} /></label>
@@ -185,7 +190,7 @@ export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onCl
           <p className="walkin-hint">تُحفظ الزيارة والكشف والدفعة مرة واحدة عند الضغط على «حفظ الزيارة» فقط. خدمة سابقة؟ استخدم «تسجيل دفعة» من الرئيسية.</p>
         </section>
       </fieldset></form>
-      <footer className="clinic-action-footer"><button type="button" disabled={saving} onClick={closeDialog} className="clinic-action-cancel">إلغاء وإغلاق</button><button type="submit" form="walkin-form" disabled={saving} className="clinic-action-primary"><CheckCircle2 aria-hidden="true" className="h-5 w-5" />{saving ? 'جارٍ حفظ الزيارة…' : 'حفظ الزيارة'}</button></footer>
+      <footer className="clinic-action-footer"><button type="button" disabled={saving} onClick={closeDialog} className="clinic-action-cancel">إلغاء وإغلاق</button><button type="submit" form="walkin-form" disabled={saving || prostheticTyped} className="clinic-action-primary"><CheckCircle2 aria-hidden="true" className="h-5 w-5" />{saving ? 'جارٍ حفظ الزيارة…' : 'حفظ الزيارة'}</button></footer>
     </div>
   </div>;
 };

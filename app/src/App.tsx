@@ -726,8 +726,22 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
       createProstheticOrder(data, input, Storage.getProstheticRouting(), Storage.getLabsFresh(), Storage.getServiceCatalog()));
   };
 
-  const handleAddPaymentInstallment = (patientId: string, sessionId: string, installment: { amount: number; date: string }) => {
-    if (runtime) return runtime.action('receipt.add', {patientId, sessionId, value: installment});
+  const handleCancelVisit = (sessionId: string, reason: string) => {
+    if (runtime) return runtime.action('visit.cancel', { id: sessionId, reason });
+    throw new Error('إلغاء الزيارة متاح في النسخة المتصلة بالخادم.');
+  };
+
+  const handleCancelPayment = (paymentId: string, reason: string) => {
+    if (runtime) return runtime.action('receipt.cancel', { id: paymentId, reason });
+    throw new Error('إلغاء الدفعة متاح في النسخة المتصلة بالخادم.');
+  };
+
+  const handleCancelLabCase = (caseId: string, reason: string) => {
+    if (runtime) return runtime.action('lab.cancel', { id: caseId, reason });
+    throw new Error('إلغاء حالة المعمل متاح في النسخة المتصلة بالخادم.');
+  };
+
+  const handleAddPaymentInstallment = (patientId: string, sessionId: string, installment: { amount: number; date: string }) => {    if (runtime) return runtime.action('receipt.add', {patientId, sessionId, value: installment});
     if (!Number.isFinite(installment.amount) || installment.amount <= 0 || !isValidAppointmentDate(installment.date)) throw new Error('راجع مبلغ الدفعة وتاريخ التحصيل.');
     return commitDomain(['register_payment'], data => ({ ...data,
       patients: addPatientReceipt(data.patients, patientId, sessionId, { id: `inst_${crypto.randomUUID()}`,
@@ -1183,6 +1197,12 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
     if (Storage.getPrivacyModeFresh()) throw new Error('أوقف وضع عرض المريض قبل تنزيل صور الفواتير.');
   };
 
+  const authorizeLabStatementExport = () => {
+    requireFreshSettingsPermission('data_export');
+    requireFreshSettingsPermission('view_lab_costs');
+    if (Storage.getPrivacyModeFresh()) throw new Error('أوقف وضع عرض المريض قبل تنزيل كشف حساب المعمل أو طباعته.');
+  };
+
   const authorizePrescriptionPrint = () => {
     requireFreshSettingsPermission('data_export');
     requireFreshSettingsPermission('print_prescription');
@@ -1385,6 +1405,9 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 onRxDirtyChange={handleRxDirtyChange}
                 onSaveProstheticOrder={canPerformAction(currentUser, 'add_session') ? handleSaveProstheticOrder : undefined}
                 onAddPaymentInstallment={handleAddPaymentInstallment}
+                onCancelVisit={canPerformAction(currentUser, 'add_session') ? handleCancelVisit : undefined}
+                onCancelPayment={canPerformAction(currentUser, 'register_payment') ? handleCancelPayment : undefined}
+                labCases={labCases}
                 onUpdatePatient={async (data, baseline) => { await handleSavePatient(data, data.id, baseline); }}
                 onDeletePatient={handleDeletePatient}
                 onSaveAppointment={handleSaveAppointment}
@@ -1428,12 +1451,15 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 onSaveLabCase={handleSaveLabCase}
                 onUpdateLabCase={handleUpdateLabCase}
                 onAddLabCasePayment={handleAddLabCasePayment}
+                onCancelLabCase={canPerformAction(currentUser, 'manage_lab') ? handleCancelLabCase : undefined}
                 onOpenPatient={patientId=>handleSelectPatient(patientId,'lab')}
                 onBulkPayment={handleLabBulkPayment}
                 onManageLabPrices={canAccessView(currentUser, 'settings') ? handleOpenLabPricing : undefined}
                 onBackToHome={() => handleNavigateWithSubTab('home')}
                 canViewFinancials={canPerformAction(currentUser, 'view_lab_costs') && !isPrivacyMode}
                 canManagePrices={canPerformAction(currentUser, 'manage_prices')}
+                canExportStatement={!isPrivacyMode && canPerformAction(currentUser, 'data_export') && canPerformAction(currentUser, 'view_lab_costs')}
+                onAuthorizeStatementExport={authorizeLabStatementExport}
               />
             ) : (
               <PermissionDeniedCard title="متابعة حالات التركيبات" onBackToHome={() => handleNavigateWithSubTab('home')} />
@@ -1567,7 +1593,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
         {isHomePaymentOpen && canPerformAction(currentUser, 'view_patients') && canPerformAction(currentUser, 'register_payment') && (
           <HomePaymentModal patients={patients}
             showRemaining={!isPrivacyMode && canPerformAction(currentUser, 'view_remaining_balance')}
-            onClose={() => setIsHomePaymentOpen(false)} onSave={handleAddPaymentInstallment}
+            onClose={() => setIsHomePaymentOpen(false)} onSave={handleAddPaymentInstallment} labCases={labCases}
             onOpenPatient={patientId => handleSelectPatient(patientId, 'home')} />
         )}
         {/* Quick Walk-in Visit Modal */}
@@ -1579,6 +1605,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
             patients={filePatients}
             serviceTypes={serviceTypes}
             clinicalPrices={clinicalPrices}
+            crownPrices={crownPrices}
             defaultExamFee={examinationFee}
             onSaveWalkInVisit={handleSaveWalkInVisit}
             allowWithoutFile={!!runtime}

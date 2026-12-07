@@ -39,6 +39,20 @@ export function getServiceGroup(name: unknown): 'clinical' | 'prosthetic' {
   return normalizeServiceName(name).startsWith('تركيب') ? 'prosthetic' : 'clinical';
 }
 
+/** Plain wording shown wherever a prosthetic is typed into the manual service form. */
+export const PROSTHETIC_SERVICE_REDIRECT =
+  'التركيبات لا تُسجَّل من تسجيل الخدمة. سجّلها من قسم التركيبات داخل ملف المريض، ولو الزيارة مسجّلة بالفعل اربط التركيبة بالجلسة السابقة من هناك.';
+
+/** A name the manual service form must never capture: prosthetic wording or a configured crown material. */
+export function isProstheticServiceName(name: unknown, crownPrices?: Record<string, number>): boolean {
+  if (typeof name !== 'string') return false;
+  const value = normalizeServiceName(name);
+  if (!value) return false;
+  if (value.startsWith('تركيب')) return true;
+  if (!crownPrices) return false;
+  return Object.keys(crownPrices).some(material => normalizeServiceName(material) === value);
+}
+
 export function isProtectedServiceType(name: unknown): boolean {
   return typeof name === 'string' && PROTECTED_SERVICE_TYPES.includes(name);
 }

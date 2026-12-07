@@ -28,7 +28,7 @@ final class Domain {
         permit($user,'visit.save');$p=$this->store->patient($file);$date=day($s['date']??'');$settings=$this->settings();$exam=money($s['examinationFee']??0);
         if($exam!==0&&$exam!==money($settings['serviceCatalog']['examinationFee']??100))reject('تغيّر سعر الكشف؛ حدّث الأسعار.',409);
         $services=$s['services']??[];if(!is_array($services)||count($services)>64)reject('قائمة خدمات غير صالحة.');$total=$exam;
-        foreach($services as &$service){if(!is_array($service))reject();$name=text($service['name']??'',191);if(!$name)reject('اسم الخدمة مطلوب.');if(array_key_exists($name,$settings['serviceCatalog']['crownPrices']??[]))reject('سجّل هذه الخدمة كنموذج تركيبة لربط المعمل.');$price=money($service['price']??null);$total+=$price;$tooth=isset($service['tooth'])?teeth([$service['tooth']])[0]:null;$service=['id'=>uuid(),'name'=>$name,'price'=>$price/100,'tooth'=>$tooth];}unset($service);
+        foreach($services as &$service){if(!is_array($service))reject();$name=text($service['name']??'',191);if(!$name)reject('اسم الخدمة مطلوب.');if($this->prostheticName($name,$settings))reject('التركيبات لا تُسجَّل من تسجيل الخدمة. سجّلها من قسم التركيبات داخل ملف المريض، ولو الزيارة مسجّلة بالفعل اربط التركيبة بالجلسة السابقة من هناك.');$price=money($service['price']??null);$total+=$price;$tooth=isset($service['tooth'])?teeth([$service['tooth']])[0]:null;$service=['id'=>uuid(),'name'=>$name,'price'=>$price/100,'tooth'=>$tooth];}unset($service);
         if(!$services&&$exam===0)reject('أضف خدمة أو كشفًا.');if(isset($s['amount'])&&money($s['amount'])!==$total)reject('إجمالي الزيارة غير متطابق.');
         $paid=money($s['paid']??0);if($paid>$total)reject('المدفوع أكبر من الإجمالي.');if($paid>0){permit($user,'receipt.add');$this->consentFinance($user);}
         $visitId=uuid();$teeth=teeth($s['teethIds']??[]);
@@ -71,15 +71,60 @@ final class Domain {
     private function labPay(string $labId,?string $caseId,int $amount,string $date,string $actor,string $note=''):void {
         if($amount<=0)reject('المبلغ غير صالح.');$this->existing('dc_labs',$labId);$rows=$this->db->q('SELECT * FROM dc_lab_cases WHERE lab_id=? ORDER BY id',[$labId])->fetchAll();$remaining=0;$selected=[];
         usort($rows,fn($a,$b)=>strcmp(decode($a['payload'])['date']??'',decode($b['payload'])['date']??'')?:strcmp($a['id'],$b['id']));
-        foreach($rows as $r){if($caseId!==null&&$r['id']!==$caseId)continue;$v=decode($r['payload']);$due=(int)$r['total_cost_cents']-money($v['labPaid']??0);$remaining+=$due;$selected[]=[$r,$v,$due];}if($amount>$remaining)reject('الدفعة تتجاوز مستحق المعمل.',409);
+        foreach($rows as $r){if($caseId!==null&&$r['id']!==$caseId)continue;$v=decode($r['payload']);if(!empty($v['cancelledAt']))continue;$due=(int)$r['total_cost_cents']-money($v['labPaid']??0);$remaining+=$due;$selected[]=[$r,$v,$due];}if($amount>$remaining)reject('الدفعة تتجاوز مستحق المعمل.',409);
         $pid=uuid();$receipt=['id'=>$pid,'amount'=>$amount/100,'date'=>$date,'paymentMethod'=>'cash','createdAt'=>now(),'recordedBy'=>$actor,'note'=>$note];$this->db->q('INSERT INTO dc_lab_payments(id,lab_id,amount_cents,paid_date,payload) VALUES (?,?,?,?,?)',[$pid,$labId,$amount,$date,json($receipt)]);
         foreach($selected as [$r,$v,$due]){if(!$amount)break;$n=min($due,$amount);if(!$n)continue;$amount-=$n;$v['labPaid']=(money($v['labPaid']??0)+$n)/100;$v['paymentsLog'][]=array_merge($receipt,['amount'=>$n/100]);$this->payload('dc_lab_cases',$r['id'],$v);$this->db->q('INSERT INTO dc_lab_allocations(payment_id,case_id,amount_cents) VALUES (?,?,?)',[$pid,$r['id'],$n]);}
+    }
+    /** A prosthetic typed into the manual service form is refused here, so no client can slip one in. */
+    private function prostheticName(string $name,array $settings):bool {
+        $normalized=preg_replace('/\s+/u',' ',trim($name))??'';
+        if($normalized==='')return false;
+        if(mb_strpos($normalized,'تركيب')===0)return true;
+        foreach(array_keys($settings['serviceCatalog']['crownPrices']??[]) as $material)if((preg_replace('/\s+/u',' ',trim((string)$material))??'')===$normalized)return true;
+        return false;
+    }
+    private function cancelReason(array $args):string {
+        $reason=text($args['reason']??'',300);if(mb_strlen(trim($reason))<3)reject('اكتب سبب الإلغاء في جملة قصيرة.');
+        return trim($reason);
+    }
+    /** Reverses one receipt in the ledger columns so every total drops it, while the record stays visible. */
+    private function reverseReceipt(array $u,array $row,string $reason,string $source):void {
+        $p=decode($row['payload']);if(!empty($p['voidedAt']))return;
+        $p['originalAmount']=(int)$row['amount_cents']/100;$p['voidedAt']=now();$p['voidReason']=$reason;$p['voidedBy']=$u['id'];$p['voidSource']=$source;
+        $this->db->q('UPDATE dc_receipts SET amount_cents=0,payload=? WHERE id=?',[json($p),$row['id']]);
+    }
+    private function cancelVisit(array $u,array $args):void {
+        $reason=$this->cancelReason($args);$visit=$this->existing('dc_visits',(string)($args['id']??''));$v=decode($visit['payload']);
+        if(!empty($v['cancelledAt']))reject('الزيارة ملغاة بالفعل.',409);
+        foreach($this->db->q('SELECT id,payload FROM dc_lab_cases WHERE visit_id=?',[$visit['id']])->fetchAll() as $caseRow){$case=decode($caseRow['payload']);if(empty($case['cancelledAt']))reject('ألغِ حالة المعمل المرتبطة بهذه الزيارة أولًا.',409);}
+        $v['originalAmount']=$v['amount']??(int)$visit['total_cents']/100;
+        $v['cancelledAt']=now();$v['cancelReason']=$reason;$v['cancelledBy']=$u['id'];$v['amount']=0;$v['remain']=0;$v['paid']=0;
+        $this->db->q('UPDATE dc_visits SET total_cents=0,historical_paid_cents=0,payload=? WHERE id=?',[json($v),$visit['id']]);
+        foreach($this->db->q('SELECT * FROM dc_receipts WHERE visit_id=?',[$visit['id']])->fetchAll() as $receipt)$this->reverseReceipt($u,$receipt,$reason,'إلغاء زيارة');
+    }
+    private function cancelReceipt(array $u,array $args):void {
+        $reason=$this->cancelReason($args);$row=$this->db->one('SELECT * FROM dc_receipts WHERE id=?',[id((string)($args['id']??''))]);
+        if(!$row)reject('الدفعة غير موجودة.',404);$p=decode($row['payload']);
+        if(!empty($p['voidedAt']))reject('الدفعة ملغاة بالفعل.',409);
+        if($row['visit_id']!==null){$visit=$this->db->one('SELECT payload FROM dc_visits WHERE id=?',[$row['visit_id']]);$v=$visit?decode($visit['payload']):[];if(!empty($v['cancelledAt']))reject('الزيارة ملغاة بالفعل؛ الدفعة ملغاة معها.',409);}
+        $this->reverseReceipt($u,$row,$reason,'إلغاء دفعة');
+    }
+    private function cancelLabCase(array $u,array $args):void {
+        $reason=$this->cancelReason($args);$row=$this->existing('dc_lab_cases',(string)($args['id']??''));$case=decode($row['payload']);
+        if(!empty($case['cancelledAt']))reject('الحالة ملغاة بالفعل.',409);
+        $paid=money($case['labPaid']??0);if($paid>0)reject('سُدّد للمعمل على هذه الحالة؛ لا يمكن إلغاؤها قبل تسوية المدفوع مع المعمل.',409);
+        $case['originalLabTotal']=$case['labTotal']??(int)$row['total_cost_cents']/100;
+        $case['labTotal']=0;$case['status']='cancelled';$case['cancelledAt']=now();$case['cancelReason']=$reason;$case['cancelledBy']=$u['id'];
+        $this->db->q('UPDATE dc_lab_cases SET total_cost_cents=0,payload=? WHERE id=?',[json($case),$row['id']]);
     }
     public function apply(array $u,string $action,array $args):mixed {
         switch($action){
         case 'patient.save':permit($u,$action);return $this->store->saveProfile($args['value'],$args['originalId']??null);
         case 'patient.delete':permit($u,$action);$p=$this->store->patient($args['id']);if(!empty(decode($p['payload'])['prescriptions'])||$this->db->one('SELECT id FROM dc_visits WHERE patient_id=?',[$p['id']])||$this->db->one('SELECT id FROM dc_appointments WHERE patient_id=?',[$p['id']]))reject('لا يمكن حذف ملف له تاريخ علاجي أو مالي؛ احتفظ به للمراجعة.');$this->db->q('UPDATE dc_patients SET archived=1 WHERE id=?',[$p['id']]);return null;
         case 'visit.save':return $this->visit($u,$args['patientId'],$args['value']);
+        case 'visit.cancel':permit($u,'visit.cancel');$this->cancelVisit($u,$args);return null;
+        case 'receipt.cancel':permit($u,'receipt.cancel');$this->consentFinance($u);$this->cancelReceipt($u,$args);return null;
+        case 'lab.cancel':permit($u,'lab.cancel');$this->cancelLabCase($u,$args);return null;
         case 'visit.complete':permit($u,'visit.save');$this->completeTreatment($u,$args);return null;
         case 'rx.save':permit($u,'visit.save');return $this->prescription($u,$args);
         case 'receipt.add':permit($u,$action);$this->consentFinance($u);$p=$this->store->patient($args['patientId']);$v=$this->existing('dc_visits',$args['sessionId']);if($v['patient_id']!==$p['id'])reject();$this->addReceipt($u,$p,$v,money($args['value']['amount']??null),day($args['value']['date']??''));return null;
