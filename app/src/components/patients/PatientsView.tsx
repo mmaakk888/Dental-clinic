@@ -189,7 +189,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
     setFileNo(p.id);
     setName(p.name);
     setMobile(p.mobile);
-    setAge(p.age);
+    setAge(p.age ?? '');
     setAllergy(p.allergy || '');
     setShowMedicalField(false);
     setNotes(p.notes || '');
@@ -231,9 +231,9 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
       return;
     }
 
-    const parsedAge = typeof age === 'number' ? age : parseInt(age as string, 10);
-    if (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-      validationFail('patientModal', 'input-age', 'يرجى إدخال سن صحيح (بين 0 و 120)');
+    const parsedAge = age === '' ? null : (typeof age === 'number' ? age : Number(age));
+    if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120)) {
+      validationFail('patientModal', 'input-age', 'اكتب سنًا صحيحًا بين 0 و120 سنة، أو اتركه فارغًا');
       return;
     }
 
@@ -506,7 +506,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                     <button type="button" className="patient-card-open" onClick={() => onSelectPatient(p.id, 'patients')} aria-label={'فتح ملف ' + p.name + '، رقم ' + p.id} />
                     <div className="patient-row-identity">
                       <span className="patient-file-number"><span className="patient-file-number-label">ملف</span><b dir="ltr">{highlightText(p.id, searchQuery)}</b></span>
-                      <div className="patient-row-name-group"><h2 id={'patient-name-' + p.id} className="patient-row-name">{highlightText(p.name, searchQuery)}</h2><span className="patient-row-age">{p.age} سنة</span></div>
+                      <div className="patient-row-name-group"><h2 id={'patient-name-' + p.id} className="patient-row-name">{highlightText(p.name, searchQuery)}</h2>{p.age != null && <span className="patient-row-age">{p.age} سنة</span>}</div>
                     </div>
                     <div className="patient-row-details"><div className="patient-row-contact">
                       {p.mobile ? <a href={'tel:' + p.mobile} dir="ltr" onClick={e => e.stopPropagation()} aria-label={'الاتصال بـ ' + p.name} className="patient-row-phone"><Phone />{highlightText(p.mobile, searchQuery)}</a> : <span className="patient-row-muted">بدون رقم هاتف</span>}
@@ -547,7 +547,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    {activeBottomSheetPatient.mobile || 'بدون رقم هاتف'} • {activeBottomSheetPatient.age} سنة
+                    {activeBottomSheetPatient.mobile || 'بدون رقم هاتف'}{activeBottomSheetPatient.age != null ? ` • ${activeBottomSheetPatient.age} سنة` : ''}
                   </p>
                 </div>
 
@@ -848,7 +848,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    السن (بالسنوات) <span className="text-rose-500">*</span>
+                    السن (بالسنوات)
                   </label>
                   <input
                     id="input-age"

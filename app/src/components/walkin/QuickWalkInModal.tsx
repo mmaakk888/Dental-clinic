@@ -30,7 +30,7 @@ interface QuickWalkInModalProps {
   crownPrices?: Record<string, number>;
   allowWithoutFile?: boolean;
   onSaveWalkInVisit: (data: {
-    patient: { isNew: boolean; id: string; name: string; mobile: string; age: number; gender?: string; withoutFile?:boolean; confirmExistingFile?:boolean };
+    patient: { isNew: boolean; id: string; name: string; mobile: string; age?: number | null; gender?: string; withoutFile?:boolean; confirmExistingFile?:boolean };
     visit: {
       chiefComplaint: string; diagnosis: string; procedurePerformed: string; services?: SessionServiceItem[];
       prescriptionNotes: string; visitNotes: string; visitStatus: 'completed' | 'follow_up';
@@ -126,8 +126,8 @@ export const QuickWalkInModal: React.FC<QuickWalkInModalProps> = ({ isOpen, onCl
     const error = validateWalkInAmounts(exam, services, paid, discount);
     if (error) { showToast(error, 'warning'); return; }
     const patient = patientMode === 'existing' && selectedPatient
-      ? { isNew: false, id: selectedPatient.id, name: selectedPatient.name, mobile: selectedPatient.mobile, age: selectedPatient.age || 0, gender: selectedPatient.gender }
-      : { isNew: true, id: withoutFile?'':newId, name: name.trim(), mobile: mobile.trim(), age: age ? Number(age) : 0, gender: gender || undefined, ...(allowWithoutFile&&withoutFile?{withoutFile:true,confirmExistingFile}: {}) };
+      ? { isNew: false, id: selectedPatient.id, name: selectedPatient.name, mobile: selectedPatient.mobile, age: selectedPatient.age ?? null, gender: selectedPatient.gender }
+      : { isNew: true, id: withoutFile?'':newId, name: name.trim(), mobile: mobile.trim(), age: age ? Number(age) : null, gender: gender || undefined, ...(allowWithoutFile&&withoutFile?{withoutFile:true,confirmExistingFile}: {}) };
     committingRef.current = true;
     try {
       await run(async () => {

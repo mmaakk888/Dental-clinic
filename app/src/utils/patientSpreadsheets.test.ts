@@ -79,7 +79,7 @@ test('unsafe numeric IDs and invalid ages cannot enter an import', () => {
 });
 test('optional phone/date/age can be blank without inventing a visit date', () => {
   const row = parsePatientWorkbook(workbook([['ID', 'Name'], ['401', 'وهمي']]))[0];
-  assert.equal(row.error, undefined); assert.equal(row.patient?.firstVisit, ''); assert.equal(row.patient?.mobile, ''); assert.equal(row.patient?.age, 0);
+  assert.equal(row.error, undefined); assert.equal(row.patient?.firstVisit, ''); assert.equal(row.patient?.mobile, ''); assert.equal(row.patient?.age, null);
 });
 test('calendar parsing is exact, supports Arabic dates and leap days, rejects invalid dates', () => {
   assert.equal(parsePatientVisitDate('٢٩/٢/٢٠٢٤'), '2024-02-29'); assert.equal(parsePatientVisitDate('2026-10-07'), '2026-10-07');

@@ -38,7 +38,7 @@ export function createPrescriptionDocument(data: PrescriptionImageData, ref?: Re
     <div style={{ border: `1px solid ${gold}`, borderRadius: 12, padding: '9px 12px', marginTop: 14, color: ink, backgroundColor: '#fffcf5', fontWeight: 700 }}>
       <div>الاسم: <bdi dir="auto" style={{ color: '#253748' }}>{data.patientName}</bdi></div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
-        <span style={{ minWidth: 0 }}>السن: <bdi style={{ color: '#253748' }}>{data.age}</bdi> سنة</span>
+        <span style={{ minWidth: 0 }}>{data.age != null ? <>السن: <bdi style={{ color: '#253748' }}>{data.age}</bdi> سنة</> : null}</span>
         <span style={{ minWidth: 0 }}>التاريخ: <bdi dir="ltr" style={{ color: '#253748', ...latin }}>{formatDateDMY(data.date)}</bdi></span>
       </div>
     </div>

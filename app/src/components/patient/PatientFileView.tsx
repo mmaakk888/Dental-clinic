@@ -287,7 +287,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   // Edit Patient Form State
   const [editName, setEditName] = useState(patient.name);
   const [editMobile, setEditMobile] = useState(patient.mobile || '');
-  const [editAge, setEditAge] = useState<number | ''>(patient.age);
+  const [editAge, setEditAge] = useState<number | ''>(patient.age ?? '');
   const [editGender, setEditGender] = useState<'male' | 'female'>(patient.gender || 'male');
   const [editAllergy, setEditAllergy] = useState(patient.allergy || '');
   const [showEditMedicalField, setShowEditMedicalField] = useState(false);
@@ -298,7 +298,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     if (!canEditPatients) return;
     setEditName(patient.name);
     setEditMobile(patient.mobile || '');
-    setEditAge(patient.age);
+    setEditAge(patient.age ?? '');
     setEditGender(patient.gender || 'male');
     setEditAllergy(patient.allergy || '');
     setShowEditMedicalField(false);
@@ -314,8 +314,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
       validationFail('editPatientModal', 'input-edit-patient-name', 'يرجى كتابة اسم المريض');
       return;
     }
-    if (typeof editAge !== 'number' || !Number.isInteger(editAge) || editAge < 0 || editAge > 120) {
-      validationFail('editPatientModal', 'input-edit-patient-age', 'اكتب سنًا صحيحًا بين 0 و120 سنة');
+    if (editAge !== '' && (typeof editAge !== 'number' || !Number.isInteger(editAge) || editAge < 0 || editAge > 120)) {
+      validationFail('editPatientModal', 'input-edit-patient-age', 'اكتب سنًا صحيحًا بين 0 و120 سنة، أو اتركه فارغًا');
       return;
     }
     const phone = cleanEgyptianPhone(editMobile);
@@ -328,7 +328,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
       id: patient.id,
       name: editName.trim(),
       mobile,
-      age: editAge,
+      age: editAge === '' ? null : editAge,
       gender: editGender,
       firstVisit: patient.firstVisit,
       notes: editNotes.trim(),
@@ -766,7 +766,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           <div className="patient-file-name">
             <h1>{patient.name}</h1>
             <div className="patient-file-meta">
-              <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{patient.age} سنة{patientGender && ` · ${patientGender}`}</span>
+              <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{[patient.age != null ? `${patient.age} سنة` : null, patientGender || null].filter(Boolean).join(' · ') || '—'}</span>
               {patient.mobile && <span className="patient-file-phone"><Phone aria-hidden="true" /><bdi dir="ltr">{patient.mobile}</bdi></span>}
               <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate || 'لا توجد زيارات'}</bdi></span>
               <span className="patient-file-created"><FileText aria-hidden="true" />تاريخ إنشاء الملف <bdi dir="ltr">{patient.firstVisit ? formatDateDMY(patient.firstVisit) : '—'}</bdi></span>
@@ -1380,7 +1380,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
 
                 <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
                   <span className="text-slate-500 block">السن وتاريخ الزيارة الأولى:</span>
-                  <span className="text-sm font-bold text-slate-900">{patient.age} سنة (زيارة أولى: {firstVisitDate})</span>
+                  <span className="text-sm font-bold text-slate-900">{patient.age != null ? `${patient.age} سنة` : '—'} (زيارة أولى: {firstVisitDate})</span>
                 </div>
               </div>
 

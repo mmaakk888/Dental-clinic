@@ -246,7 +246,7 @@ export interface Patient {
   contactId?: string;
   name: string;
   mobile: string;
-  age: number;
+  age?: number | null;
   gender?: string;
   firstVisit: string; // YYYY-MM-DD
   notes: string;

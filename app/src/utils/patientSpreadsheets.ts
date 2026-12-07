@@ -102,8 +102,8 @@ export function parsePatientWorkbook(workbook: WorkBook, options: { csv?: boolea
       if (!result.name || result.name.length > 200) throw new Error('اسم المريض مطلوب ولا يزيد عن ٢٠٠ حرف.');
       if (phoneCell?.t === 'n' || typeof phoneCell?.v === 'number') throw new Error('الموبايل محفوظ كرقم وقد فقد الصفر؛ أعد كتابة الرقم كاملًا كنص.');
       if (result.mobile && !normalizeContactPhone(result.mobile)) throw new Error('رقم الموبايل غير مكتمل أو غير صالح.');
-      const ageText = normalizeDigits(cellText(get('age'))), age = ageText ? Number(ageText) : 0;
-      if (!Number.isInteger(age) || age < 0 || age > 120) throw new Error('السن يجب أن يكون عددًا صحيحًا من ٠ إلى ١٢٠.');
+      const ageText = normalizeDigits(cellText(get('age'))), age = ageText ? Number(ageText) : null;
+      if (age !== null && (!Number.isInteger(age) || age < 0 || age > 120)) throw new Error('السن يجب أن يكون عددًا صحيحًا من ٠ إلى ١٢٠.');
       const gender = literal(cellText(get('gender')), !!options.csv).toLowerCase();
       if (gender && !['female', 'male', 'أنثى', 'انثى', 'ذكر'].includes(gender)) throw new Error('الجنس اختياري: ذكر أو أنثى.');
       const dateCell = get('firstVisit');

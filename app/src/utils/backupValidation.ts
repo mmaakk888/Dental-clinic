@@ -157,7 +157,8 @@ export function validateClinicBackup(input: unknown, context: BackupValidationCo
       canonicalPatientIds.add(canonicalId);
     }
     text(row, 'name', path, { required: true, max: 200 }); text(row, 'mobile', path, { defaultValue: '', max: 60, line: true });
-    number(row, 'age', path, { required: true, integer: true, max: 120 });
+    if (row.age === null) delete row.age;
+    number(row, 'age', path, { integer: true, max: 120 });
     if (row.firstVisit === undefined) row.firstVisit = '';
     date(row, 'firstVisit', path, true, true); text(row, 'notes', path, { defaultValue: '' }); text(row, 'allergy', path, { defaultValue: '' });
     text(row, 'gender', path, { max: 60 });

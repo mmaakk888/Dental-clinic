@@ -6,7 +6,7 @@ export interface PrescriptionImageData {
   design?: PrescriptionDesign;
   clinicName: string; clinicLogo: string | null;
   doctorTitle: string; doctorName: string; doctorEnglish: string; specialties: string[];
-  phone: string; address: string; patientName: string; fileNo: string; age: number; date: string;
+  phone: string; address: string; patientName: string; fileNo: string; age: number | null; date: string;
   diagnosis: string; items: PrescriptionItem[]; notes: string;
 }
 /** Validate complete clinical text before capture; never silently truncate it. */

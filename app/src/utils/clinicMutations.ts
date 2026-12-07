@@ -66,7 +66,7 @@ export function addWalkInRecord(domain: ClinicDomainData, patient: {
   const canonicalId = existing?.id ?? id;
   const patients = existing
     ? domain.patients.map(record => record.id === canonicalId ? { ...record, sessions: [session, ...record.sessions] } : record)
-    : [{ id, name: patient.name.trim(), mobile: patient.mobile, age: patient.age ?? 0, gender: patient.gender,
+    : [{ id, name: patient.name.trim(), mobile: patient.mobile, age: patient.age ?? null, gender: patient.gender,
       firstVisit: session.date, notes: session.visitNotes ?? '', allergy: '', sessions: [session], payments: [] }, ...domain.patients];
   return { ...domain, patients, appointments: [{ ...appointment, patientId: canonicalId, fileNo: canonicalId,
     patientName: existing?.name ?? patient.name.trim(), mobile: existing?.mobile ?? patient.mobile }, ...domain.appointments] };

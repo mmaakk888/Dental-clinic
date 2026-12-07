@@ -18,8 +18,8 @@ final class Store {
      * relational ledger without consuming lastFileNo. The opaque key is never
      * presented as a file number or included in the numbered-file directory. */
     public function unfiledProfile(array $input):string {
-        $name=text($input['name']??'',200);$raw=text($input['mobile']??'',60);$phone=phone($raw);$age=$input['age']??0;
-        if(!$name||!$phone||!is_int($age)||$age<0||$age>120)reject('راجع الاسم والموبايل والعمر للزيارة بدون ملف.');
+        $name=text($input['name']??'',200);$raw=text($input['mobile']??'',60);$phone=phone($raw);$age=$input['age']??null;
+        if(!$name||!$phone||($age!==null&&(!is_int($age)||$age<0||$age>120)))reject('راجع الاسم والموبايل للزيارة بدون ملف.');
         foreach($this->db->q('SELECT payload FROM dc_patients WHERE phone=? AND archived=0',[$phone])->fetchAll() as $same)if(empty(decode($same['payload'])['withoutFile'])&&($input['confirmExistingFile']??false)!==true)reject('هذا الهاتف له ملف بالفعل؛ استخدم الملف أو أكّد تسجيل زيارة مستقلة دون دمج.',409);
         $contact=$this->db->one('SELECT id FROM dc_contacts WHERE phone=? AND archived=0 ORDER BY id LIMIT 1',[$phone]);$contactId=$contact['id']??uuid();
         if(!$contact){$c=['id'=>$contactId,'name'=>$name,'mobile'=>$raw,'notes'=>'','createdAt'=>now()];$this->db->q('INSERT INTO dc_contacts(id,name,phone,payload) VALUES (?,?,?,?)',[$contactId,$name,$phone,json($c)]);}
@@ -62,7 +62,7 @@ final class Store {
         return ['schemaVersion'=>1,'revision'=>$this->db->get('revision',0),'user'=>$user,'users'=>$users,'domain'=>['patients'=>$patients,'contacts'=>$contacts,'appointments'=>$appointments,'labCases'=>$cases,'expenses'=>$expenses,'materialUsages'=>$usages,'nextFileNo'=>$this->nextFileNo()],'settings'=>$settings];
     }
     public function saveProfile(array $input,?string $original=null):string {
-        $name=text($input['name']??'',200);if($name==='')reject('اسم المريض مطلوب.');$rawPhone=text($input['mobile']??'',60);if($rawPhone!==''&&!phone($rawPhone))reject('رقم الهاتف غير صالح.');$age=$input['age']??0;if(!is_int($age)||$age<0||$age>120)reject('العمر غير صالح.');
+        $name=text($input['name']??'',200);if($name==='')reject('اسم المريض مطلوب.');$rawPhone=text($input['mobile']??'',60);if($rawPhone!==''&&!phone($rawPhone))reject('رقم الهاتف غير صالح.');$age=$input['age']??null;if($age!==null&&(!is_int($age)||$age<0||$age>120))reject('العمر غير صالح.');
         if($original!==null){$row=$this->patient($original);if(!empty(decode($row['payload'])['withoutFile']))reject('هذا سجل زيارة بدون ملف؛ لا يُمنح رقمًا من تعديل بيانات ملف.');$recordId=$row['id'];$file=$row['file_no'];}
         else{$file=$this->nextFileNo();$requested=$input['id']??null;
             if($requested!==null&&(string)$requested!==''){$typed=ltrim(digits(trim((string)$requested)),'0');

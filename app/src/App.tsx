@@ -340,7 +340,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
       id: string;
       name: string;
       mobile: string;
-      age: number;
+      age?: number | null;
       gender?: string;
       withoutFile?:boolean;
       confirmExistingFile?:boolean;
