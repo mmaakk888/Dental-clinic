@@ -209,7 +209,13 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
       return;
     }
 
-    const savedFileNo = editingPatient?.id || normalizeDigits(fileNo.trim());
+    const typedFileNo = normalizeDigits(fileNo.trim()).replace(/[^0-9]/g, '');
+    if (!editingPatient && (!/^[0-9]{1,10}$/.test(typedFileNo) || parseInt(typedFileNo, 10) <= 0)) {
+      validationFail('patientModal', 'input-fileNo', 'رقم الملف يجب أن يكون رقمًا موجبًا (مثال: 427)');
+      return;
+    }
+
+    const savedFileNo = editingPatient?.id || typedFileNo;
     const isDuplicate = patients.some(
       p => normalizeDigits(p.id.trim()) === normalizeDigits(savedFileNo) && (!editingPatient || editingPatient.id !== p.id)
     );
@@ -780,18 +786,22 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    رقم الملف {editingPatient ? 'الحالي' : 'التلقائي'} <span className="text-rose-500">*</span>
+                    رقم الملف {editingPatient ? 'الحالي' : ''} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     id="input-fileNo"
                     type="text"
-                    readOnly
+                    readOnly={!!editingPatient}
                     inputMode="numeric"
+                    maxLength={10}
                     value={fileNo}
-                    placeholder="مثال: 106"
+                    onChange={(event) => setFileNo(normalizeDigits(event.target.value).replace(/[^0-9]/g, ''))}
+                    placeholder={editingPatient ? 'رقم الملف' : 'مثال: 427'}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-purple-600 focus:bg-white"
                   />
-                  {!editingPatient && <p className="patient-file-number-hint">يتحدد تلقائيًا بعد آخر رقم ملف؛ يُراجع الرقم مرة أخرى عند الحفظ.</p>}
+                  {editingPatient
+                    ? <p className="patient-file-number-hint">رقم الملف لا يتغيّر بعد الحفظ.</p>
+                    : <p className="patient-file-number-hint">اكتب الرقم المكتوب على ملف المريض الورقي، أو اتركه ليتحدد تلقائيًا بعد آخر رقم.</p>}
                 </div>
 
                 <div>

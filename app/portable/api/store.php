@@ -65,7 +65,11 @@ final class Store {
         $name=text($input['name']??'',200);if($name==='')reject('اسم المريض مطلوب.');$rawPhone=text($input['mobile']??'',60);if($rawPhone!==''&&!phone($rawPhone))reject('رقم الهاتف غير صالح.');$age=$input['age']??0;if(!is_int($age)||$age<0||$age>120)reject('العمر غير صالح.');
         if($original!==null){$row=$this->patient($original);if(!empty(decode($row['payload'])['withoutFile']))reject('هذا سجل زيارة بدون ملف؛ لا يُمنح رقمًا من تعديل بيانات ملف.');$recordId=$row['id'];$file=$row['file_no'];}
         else{$file=$this->nextFileNo();$requested=$input['id']??null;
-            if($requested!==null&&$requested!==''&&(string)$requested!==$file)reject('تغيّر رقم الملف التالي؛ حدّث القائمة قبل الإضافة.',409);$recordId=uuid();$this->db->set('lastFileNo',(int)$file);}
+            if($requested!==null&&(string)$requested!==''){$typed=ltrim(digits(trim((string)$requested)),'0');
+                if(!ctype_digit($typed)||$typed===''||strlen($typed)>10||(int)$typed>2000000000)reject('رقم الملف يجب أن يكون رقمًا موجبًا (مثال: 427).');
+                if($this->db->one('SELECT id FROM dc_patients WHERE file_no=?',[$typed]))reject('رقم الملف ('.$typed.') مستخدم بالفعل لملف آخر؛ اختر رقمًا غيره.',409);
+                $file=$typed;}
+            $recordId=uuid();$this->db->set('lastFileNo',max((int)$this->db->get('lastFileNo',0),(int)$file));}
         $prior=$original!==null?decode($row['payload']):[];
         $profile=array_merge($prior,['id'=>$file,'name'=>$name,'mobile'=>$rawPhone,'age'=>$age,'gender'=>text($input['gender']??'',16),'firstVisit'=>array_key_exists('firstVisit',$input)?($input['firstVisit']!==''?day($input['firstVisit']):''):($prior['firstVisit']??date('Y-m-d')),'notes'=>text($input['notes']??''),'allergy'=>text($input['allergy']??'')]);
         if($original!==null)$this->db->q('UPDATE dc_patients SET name=?,phone=?,payload=?,revision=revision+1 WHERE id=?',[$name,phone($rawPhone),json($profile),$recordId]);
