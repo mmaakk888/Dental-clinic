@@ -14,17 +14,20 @@
 .cc-button-quiet { padding-inline: 8px; border-color: transparent; background: transparent; }
 .cc-button svg { width: 18px; height: 18px; flex: 0 0 auto; }
 .cc-button:disabled, .cc-icon-button:disabled { opacity: .45; cursor: not-allowed; }
-.cc-scope-note { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border: 1px solid #dfe9e3; border-radius: 12px; background: #f7faf8; color: #5f7b6b; font-size: 13px; line-height: 1.85; }
-.cc-scope-note > svg { width: 19px; height: 19px; flex: 0 0 auto; margin-top: 2px; }
-.cc-directory { min-width: 0; overflow: hidden; border: 1px solid #dce6df; border-radius: 18px; background: #fff; }
-.cc-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px 10px; }
+.cc-scope-note { display: block; padding: 0; border: 0; background: transparent; color: #5f7b6b; font-size: 13px; }
+.cc-scope-note > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 11px; border: 1px solid #dfe9e3; border-radius: 999px; background: #f7faf8; font-size: 12px; font-weight: 800; color: #456355; cursor: pointer; list-style: none; }
+.cc-scope-note > summary::-webkit-details-marker { display: none; }
+.cc-scope-note > summary svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.cc-scope-note > p { margin: 8px 0 0; padding: 10px 12px; border: 1px solid #dfe9e3; border-radius: 12px; background: #f7faf8; line-height: 1.85; }
+.cc-directory { min-width: 0; }
+.cc-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 2px 0 8px; }
 .cc-toolbar label, .cc-field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 750; }
 .cc-search { min-width: 0; }
 .cc-search > div { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline: 10px 2px; border: 1px solid #cbdacf; border-radius: 11px; background: #fff; }
 .cc-search > div > svg { width: 19px; height: 19px; flex: 0 0 auto; color: #718b7b; }
 .cc-search input { flex: 1; min-width: 0; width: 100%; min-height: 46px; border: 0; background: transparent; font-size: 16px; color: #19352c; }
 .cc-search input::-webkit-search-cancel-button { display: none; }
-.cc-sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0 16px 13px; }
+.cc-sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0 0 10px; }
 .cc-sections button { display: grid; align-content: center; min-width: 0; min-height: 62px; gap: 3px; padding: 9px 11px; border: 1px solid #dce7df; border-radius: 11px; background: #f7faf8; color: #56715f; cursor: pointer; text-align: start; }
 .cc-sections button > span { display: flex; align-items: center; justify-content: space-between; gap: 7px; font-size: 14px; font-weight: 800; }
 .cc-sections bdi { font-variant-numeric: tabular-nums; font-size: 15px; }
@@ -123,8 +126,11 @@
   .cc-header p { font-size: 13px; }
   .cc-header > .cc-header-actions { width: 100%; }
   .cc-header-actions .cc-button { flex: 1 1 auto; }
-  .cc-toolbar { grid-template-columns: minmax(0, 1fr); padding: 13px; gap: 10px; }
-  .cc-sections { padding-inline: 10px; gap: 5px; }
+  .cc-toolbar { grid-template-columns: minmax(0, 1fr); padding: 2px 0 8px; gap: 8px; }
+  .cc-sections { padding-inline: 0; gap: 5px; }
+  /* The three filters keep their place; their sub-labels go so the list starts high on the phone. */
+  .cc-sections small { display: none; }
+  .cc-sections button { min-height: 44px; }
   .cc-sections button { padding: 8px; min-height: 60px; }
   .cc-sections button > span { font-size: 12px; gap: 4px; }
   .cc-sections bdi { font-size: 13px; }

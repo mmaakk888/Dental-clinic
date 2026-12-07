@@ -9,6 +9,7 @@ import { saveClinicContact, deleteClinicContact } from './utils/clinicContacts';
 import { applyContactImport, type ContactImportInput, type ContactImportSummary } from './utils/contactTransfer';
 import { isLocalClinicHost } from './utils/localRuntime';
 import { assertClinicBackup } from './utils/backupValidation';
+import { saveLastRoute, readLastRoute, clearLastRoute, resolveLastRoute } from './utils/lastRoute';
 import { authenticateLocalAccount, secureUserAccountsForStorage } from './utils/passwords';
 import { cloneContentDraft } from './utils/clinicContent';
 import type { ContentDraft } from './utils/clinicContent';
@@ -178,6 +179,19 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
 
   // Persistent Domain Data
   const [patients, setPatients] = useState<Patient[]>(() => Storage.getPatients());
+  // Reopen the screen the user was on after a refresh, a manual reload or the
+  // automatic chunk reload, instead of dropping them back on the dashboard.
+  const routeRestored = useRef(false);
+  useEffect(() => {
+    if (routeRestored.current || !currentUser) return;
+    routeRestored.current = true;
+    const next = resolveLastRoute(readLastRoute(), currentUser, patients);
+    if (next.view !== 'home' || next.patientId) { setSelectedPatientId(next.patientId); setActiveView(next.view); }
+  }, [currentUser, patients]);
+  useEffect(() => {
+    if (!currentUser || !routeRestored.current) return;
+    saveLastRoute({ view: activeView, patientId: selectedPatientId });
+  }, [activeView, selectedPatientId, currentUser]);
   const [contacts, setContacts] = useState<ClinicContact[]>(() => Storage.getContacts());
   const filePatients=useMemo(()=>patients.filter(hasPatientFile),[patients]);
   const [appointments, setAppointments] = useState<Appointment[]>(() => Storage.getAppointments());
@@ -594,6 +608,8 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
     if (runtime) void runtime.logout().catch(() => showToast('لم يتأكد إنهاء جلسة الخادم؛ أعد المحاولة عند رجوع الاتصال.', 'error'));
     cancelConfirm();
     setCurrentUser(null);
+    routeRestored.current = false;
+    clearLastRoute();
     setIsLoginModalOpen(true);
     try { Storage.saveCurrentUser(null); Storage.saveRememberedSession(null); }
     catch { showToast('تم قفل الواجهة، لكن تعذّر مسح جلسة المتصفح. أغلق التبويبات وامسح بيانات الموقع قبل ترك الجهاز.', 'error'); }

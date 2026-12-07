@@ -191,9 +191,10 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
 
       {key === 'metrics' && (canAppointments || canViewCollections || canViewRemaining || canLab) && <section className="dashboard-metrics" data-home-section="metrics" aria-label="ملخص اليوم">
         {canAppointments && <MetricCard title="مواعيد اليوم" value={stats.dayAppointments.length} note={stats.waiting + ' في الانتظار · ' + stats.completed + ' تم الحضور'} icon={<Calendar />} tone="amber" onClick={() => onNavigate('appointments')} />}
-        {canViewCollections && <MetricCard className="dashboard-card--primary" title="تحصيل اليوم" value={money(stats.collected, isPrivacyMode)} note={actionAccess.report ? 'من دفع اليوم والخدمات المسجلة' : 'إجمالي المبالغ المحصّلة اليوم'} icon={<Banknote />} tone="emerald"
+        {canViewCollections && <MetricCard title="تحصيل اليوم" value={money(stats.collected, isPrivacyMode)} note={actionAccess.report ? 'من دفع اليوم والخدمات المسجلة' : 'إجمالي المبالغ المحصّلة اليوم'} icon={<Banknote />} tone="emerald"
           onClick={actionAccess.report && onOpenDailyReport ? onOpenDailyReport : undefined} />}
         {canViewRemaining && <MetricCard title="الأرصدة المتبقية" value={money(stats.outstanding, isPrivacyMode)} note="مستحقات ملفات المرضى" icon={<WalletCards />} tone="rose" onClick={canFinance ? () => onNavigate('summary') : undefined} />}
+        {canLab && <MetricCard title="حالات المعمل" value={activeLabCount} note="حالات لم تُغلق بعد" icon={<Crown />} tone="purple" onClick={() => onNavigate('lab')} />}
       </section>}
 
         {key === 'schedule' && canAppointments && <section className="dashboard-panel" data-home-section="schedule">
