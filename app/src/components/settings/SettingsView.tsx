@@ -36,7 +36,9 @@ const PrescriptionTemplateManagement = lazyWithRetry(() => import('./Prescriptio
 function SettingsSectionContent({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Suspense fallback={<ScreenLoader label={`جارٍ فتح ${label}…`} />}>
-      {children}
+      {/* The switcher above already names this section on a phone, so the card
+          drops its own repeated title there and opens on its content. */}
+      <div className="settings-section-body" data-settings-section={label}>{children}</div>
     </Suspense>
   );
 }
