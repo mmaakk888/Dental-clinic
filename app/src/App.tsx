@@ -1460,6 +1460,8 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 onSelectPatient={handleSelectPatient}
                 onSaveAppointment={handleSaveAppointment}
                 onUpdateApptStatus={handleUpdateApptStatus}
+                onSavePatient={(['doctor', 'admin'].includes(currentUser?.role || '') || canPerformAction(currentUser, 'add_patient')) ? handleSavePatient : undefined}
+                nextFileNo={getNextPatientFileNo(patients)}
                 onBackToHome={() => handleNavigateWithSubTab('home')}
               />
             ) : (
