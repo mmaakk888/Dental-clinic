@@ -307,6 +307,13 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
 
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<string>('identity');
+  // Technical settings stay out of the browsable picker; a direct #settings/<key> link opens them for support.
+  useEffect(() => {
+    const match = /^#settings\/([a-z]+)$/.exec(window.location.hash);
+    if (!match) return;
+    setActiveView('settings');
+    setActiveSubTab(match[1]);
+  }, []);
   const [initialWhatsAppSection, setInitialWhatsAppSection] = useState<'templates' | 'campaigns'>('templates');
   const [labPricingTarget, setLabPricingTarget] = useState<string>();
 

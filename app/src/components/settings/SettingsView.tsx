@@ -43,7 +43,7 @@ function SettingsSectionContent({ label, children }: { label: string; children: 
   );
 }
 
-import {OriginalSettingsLayout, settingsSections, type SettingsSectionKey} from './OriginalSettingsLayout';
+import {ADVANCED_SETTINGS_SECTIONS, OriginalSettingsLayout, settingsSections, type SettingsSectionKey} from './OriginalSettingsLayout';
 
 interface SettingsViewProps {
   onDirtyChange?: (dirty: boolean) => void;
@@ -179,10 +179,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const canManageUsers = canPerformAction(currentUser, 'manage_users');
   const canManageFullBackup = fullBackupRequested && canDataTransfer;
   const allowedSettingsSections = settingsSections.filter(section =>
-    section.key === 'users' ? canManageUsers
+    (ADVANCED_SETTINGS_SECTIONS.has(section.key) ? externalSubTab === section.key : true)
+    && (section.key === 'users' ? canManageUsers
       : section.key === 'prescription' ? !!portable && !!currentUser && ['doctor','admin'].includes(currentUser.role)
       : section.key === 'updates' ? !!portable && !!currentUser && ['doctor','admin'].includes(currentUser.role)
-      : ['excel', 'backup', 'system'].includes(section.key) ? canDataTransfer : true);
+      : ['excel', 'backup', 'system'].includes(section.key) ? canDataTransfer : true));
   const isAllowedSection = (value: string | undefined): value is SettingsSectionKey => allowedSettingsSections.some(section => section.key === value);
 
   const [activeSubTab, setActiveSubTab] = useState<SettingsSectionKey>(

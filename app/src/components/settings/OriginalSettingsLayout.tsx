@@ -17,6 +17,8 @@ export const settingsSections = [
   { key: 'system', group: 'data', label: 'عرض النظام والتأمين', description: 'إعدادات النظام والعمليات الحساسة', icon: <Server className="w-4 h-4 text-purple-600" /> },
 ] as const;
 export type SettingsSectionKey = typeof settingsSections[number]['key'];
+/** Technical sections kept out of the browsable settings picker; reachable only by a direct #settings/<key> link. */
+export const ADVANCED_SETTINGS_SECTIONS: ReadonlySet<string> = new Set(['updates', 'system']);
 const settingsSectionGroups = [
   { key: 'appearance', label: 'مظهر العيادة' },
   { key: 'practice', label: 'الخدمات والتواصل' },
