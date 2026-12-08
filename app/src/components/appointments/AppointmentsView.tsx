@@ -26,6 +26,8 @@ interface AppointmentsViewProps {
   onEditorChange?: (open: boolean) => void;
   localAuditEnabled?: boolean;
   onAddFirstPatient?: () => void;
+  onSavePatient?: (patientData: Omit<Patient, 'sessions' | 'payments'>, originalId?: string) => string | void | Promise<string | void>;
+  nextFileNo?: string;
 }
 
 function getWeekDays(referenceDate: Date) {
@@ -77,7 +79,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
   onBackToHome,
   onEditorChange,
   localAuditEnabled = true,
-  onAddFirstPatient
+  onAddFirstPatient,
+  onSavePatient,
+  nextFileNo
 }) => {
   const { showToast, validationFail, askConfirm } = useToastAndConfirm();
   const { saving, run } = useConfirmedAction();
@@ -109,12 +113,21 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
   // Form State
   const [patientSearch, setPatientSearch] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState('');
+  const [patientMode, setPatientMode] = useState<'existing' | 'new'>('existing');
+  const [newPatientName, setNewPatientName] = useState('');
+  const [newPatientMobile, setNewPatientMobile] = useState('');
+  const [newPatientAge, setNewPatientAge] = useState('');
+  const [newPatientFileNo, setNewPatientFileNo] = useState('');
   const [apptDate, setApptDate] = useState(todayISO);
   const [apptHour, setApptHour] = useState('05');
   const [apptMin, setApptMin] = useState('00');
   const [apptPeriod, setApptPeriod] = useState<'AM' | 'PM'>('PM');
   const [isFollowUp, setIsFollowUp] = useState(false);
   const [note, setNote] = useState('');
+  React.useEffect(() => {
+    if (isModalOpen && patientMode === 'new' && !newPatientFileNo.trim()) setNewPatientFileNo(nextFileNo || '');
+  }, [isModalOpen, patientMode, nextFileNo, newPatientFileNo]);
+  const resetNewPatientDraft = () => { setPatientMode('existing'); setNewPatientName(''); setNewPatientMobile(''); setNewPatientAge(''); setNewPatientFileNo(''); };
   const closeBooking = useDialogDraftClose(isModalOpen, saving, () => setIsModalOpen(false), { selectedPatientId, apptDate, apptHour, apptMin, apptPeriod, isFollowUp, note });
   const bookingDialogRef = useAppointmentDialog(isModalOpen, closeBooking);
 
@@ -196,10 +209,23 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
   const handleSaveAppointment = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const targetPatient = patients.find(p => p.id === selectedPatientId);
-    if (!targetPatient) {
-      validationFail('apptModal', 'input-patient-search', 'اختر المريض من نتائج البحث. إذا كان جديدًا، أضف ملفه أولًا من قسم المرضى.');
-      return;
+    let bookingPatient: { patientId: string; fileNo: string; patientName: string; mobile: string };
+    if (patientMode === 'new') {
+      const name = newPatientName.trim();
+      const mobile = newPatientMobile.trim();
+      const fileNo = newPatientFileNo.trim();
+      if (!name) { validationFail('apptModal', 'input-new-patient-name', 'اكتب اسم المريض الجديد.'); return; }
+      if (!mobile) { validationFail('apptModal', 'input-new-patient-mobile', 'اكتب رقم موبايل المريض الجديد.'); return; }
+      if (!fileNo) { validationFail('apptModal', 'input-new-patient-file', 'اكتب رقم الملف، أو اتركه ليأخذ الرقم التالي المتاح.'); return; }
+      if (!onSavePatient) { validationFail('apptModal', 'input-new-patient-name', 'فتح ملف جديد غير متاح من هذه الشاشة.'); return; }
+      bookingPatient = { patientId: fileNo, fileNo, patientName: name, mobile };
+    } else {
+      const targetPatient = patients.find(p => p.id === selectedPatientId);
+      if (!targetPatient) {
+        validationFail('apptModal', 'input-patient-search', 'اختر المريض من نتائج البحث. أو حوّل إلى «مريض جديد» لتفتح ملفه من هنا.');
+        return;
+      }
+      bookingPatient = { patientId: targetPatient.id, fileNo: targetPatient.withoutFile ? '' : targetPatient.id, patientName: targetPatient.name, mobile: targetPatient.mobile };
     }
 
     if (!isValidAppointmentDate(apptDate)) {
@@ -215,7 +241,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
       validationFail('apptModal', 'input-appt-hour', 'اختر وقتًا صحيحًا للموعد');
       return;
     }
-    const info = { patientId: targetPatient.id, fileNo: targetPatient.withoutFile?'':targetPatient.id, patientName: targetPatient.name, mobile: targetPatient.mobile };
+    const info = { ...bookingPatient };
 
     const isDoubleBooked = findAppointmentConflicts(appointments, apptDate, time24).length > 0;
     if (isDoubleBooked) {
@@ -238,7 +264,22 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
     info: { patientId: string; fileNo: string; patientName: string; mobile: string },
     time24: string
   ) => {
-    await run(async () => { await onSaveAppointment({
+    await run(async () => {
+      if (patientMode === 'new') {
+        const rawAge = newPatientAge.trim();
+        const parsedAge = rawAge === '' ? undefined : Number(rawAge);
+        const created = await onSavePatient!({
+          id: info.fileNo,
+          name: info.patientName,
+          mobile: info.mobile,
+          age: Number.isFinite(parsedAge) && (parsedAge as number) >= 0 ? parsedAge : undefined,
+          firstVisit: todayISO,
+          allergy: '',
+          notes: ''
+        });
+        if (typeof created === 'string' && created) info.patientId = created;
+      }
+      await onSaveAppointment({
       patientId: info.patientId,
       fileNo: info.fileNo,
       patientName: info.patientName,
@@ -261,7 +302,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
       details: `حجز موعد بتاريخ ${apptDate} الساعة ${format12Hour(time24)}`
     });
 
-    showToast('تم حجز الموعد بنجاح في جدول المواعيد');
+    showToast(patientMode === 'new' ? 'تم فتح ملف المريض وحجز الموعد له' : 'تم حجز الموعد بنجاح في جدول المواعيد');
+    resetNewPatientDraft();
     setIsModalOpen(false);
     });
   };
@@ -768,7 +810,42 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
             </div>
 
             <form onSubmit={handleSaveAppointment} className="space-y-4"><fieldset disabled={saving} className="contents">
-              {/* Select Patient Dropdown / Search */}
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="طريقة اختيار المريض">
+                <button type="button" aria-pressed={patientMode === 'existing'} onClick={() => setPatientMode('existing')}
+                  className={`min-h-[44px] rounded-xl text-sm font-bold transition-colors ${patientMode === 'existing' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}>مريض مسجل</button>
+                <button type="button" aria-pressed={patientMode === 'new'} onClick={() => setPatientMode('new')}
+                  className={`min-h-[44px] rounded-xl text-sm font-bold transition-colors ${patientMode === 'new' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}>مريض جديد</button>
+              </div>
+
+              {patientMode === 'new' && (
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="input-new-patient-name" className="text-xs font-bold text-slate-700 block">اسم المريض الجديد</label>
+                    <input id="input-new-patient-name" type="text" value={newPatientName} onChange={e => setNewPatientName(e.target.value)} disabled={saving}
+                      className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-base font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-200" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="input-new-patient-mobile" className="text-xs font-bold text-slate-700 block">الموبايل</label>
+                    <input id="input-new-patient-mobile" type="tel" inputMode="tel" value={newPatientMobile} onChange={e => setNewPatientMobile(e.target.value)} disabled={saving}
+                      className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-base font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-200" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label htmlFor="input-new-patient-file" className="text-xs font-bold text-slate-700 block">رقم الملف</label>
+                      <input id="input-new-patient-file" type="text" inputMode="numeric" value={newPatientFileNo} onChange={e => setNewPatientFileNo(e.target.value)} disabled={saving}
+                        className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-base font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-200" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="input-new-patient-age" className="text-xs font-bold text-slate-700 block">السن (اختياري)</label>
+                      <input id="input-new-patient-age" type="number" inputMode="numeric" min="0" value={newPatientAge} onChange={e => setNewPatientAge(e.target.value)} disabled={saving}
+                        className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-base font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-200" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500">يُفتح الملف ويُحجز له الموعد في خطوة واحدة. رقم الملف الافتراضي هو التالي المتاح، ويمكن كتابة رقم آخر.</p>
+                </div>
+              )}
+
+              {patientMode === 'existing' && (
               <div className="space-y-1.5">
                 <label htmlFor="input-patient-search" className="text-xs font-bold text-slate-700 block">المريض المسجل</label>
                 <input
@@ -800,10 +877,11 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
                         <span className="text-slate-500 font-mono shrink-0">{p.withoutFile?'بدون ملف':`#${p.id}`}</span>
                       </button>
                     ))}
-                    {filteredPatientsDropdown.length === 0 && <p className="p-3 text-sm text-slate-600">لا توجد نتائج. المريض الجديد يحتاج ملفًا من قسم المرضى أولًا.</p>}
+                    {filteredPatientsDropdown.length === 0 && <p className="p-3 text-sm text-slate-600">لا توجد نتائج. حوّل إلى «مريض جديد» لتفتح ملفه من هنا.</p>}
                   </div>
                 )}
               </div>
+              )}
 
               {/* Date & Time selectors */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
