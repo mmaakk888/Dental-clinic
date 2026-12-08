@@ -4,6 +4,7 @@ import { Lab, LabCase, Patient } from '../../types';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import { EmptyState } from '../common/EmptyState';
 import { allocateLabPayment, getLabCaseFinancials, labMoneyCents } from '../../utils/labFinancials';
+import { arabicCount, PLURAL } from '../../utils/arabicPlural';
 import { BalanceProgressMeter, VisualFinancialCard } from '../common/FinancialBadge';
 import { cloneLab } from '../../utils/labPricing';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
@@ -712,7 +713,7 @@ export const LabView: React.FC<LabViewProps> = ({
                   <span className="lab-card-contact">{lab.phone || lab.address || 'لم تُسجّل بيانات تواصل'}</span></span>
                 <ChevronLeft className="h-4 w-4 text-slate-400 shrink-0" />
               </span>
-              <span className="lab-card-meta">{cases.length} حالة <span>·</span> {lab.services.length} خدمة</span>
+              <span className="lab-card-meta">{arabicCount(cases.length, PLURAL.labCase)} <span>·</span> {arabicCount(lab.services.length, PLURAL.service)}</span>
               {canViewFinancials && <span className="lab-card-finances">
                 <span><small>إجمالي التكلفة</small><strong>{total.toLocaleString()} <small>ج.م</small></strong></span>
                 <span><small>المسدّد</small><strong>{paid.toLocaleString()} <small>ج.م</small></strong></span>
@@ -732,7 +733,7 @@ export const LabView: React.FC<LabViewProps> = ({
             amount={totalNetProfit}
             icon={<TrendingUp className="w-6 h-6 text-[#c9a227]" />}
             gradient="teal"
-            footerInfo={`إجمالي عدد حالات التركيبات المسجلة: ${labCases.length} حالة`}
+            footerInfo={`إجمالي حالات التركيبات المسجلة: ${arabicCount(labCases.length, PLURAL.labCase)}`}
           />}
 
           {/* Search & Lab Filter Bar */}

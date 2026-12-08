@@ -7,6 +7,7 @@ import { ToothChart } from './ToothChart';
 import { WhatsAppComposer } from './WhatsAppComposer';
 import { PrescriptionAndInstructionsView } from './PrescriptionAndInstructionsView';
 import { ProstheticOrderForm } from '../ProstheticOrderForm';
+import { arabicCount, PLURAL } from '../../utils/arabicPlural';
 import type { ProstheticOrderInput } from '../../utils/prostheticWorkflow';
 import {
   ArrowRight, Phone, MessageCircle, Edit3, Trash2, Plus,
@@ -772,7 +773,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
             <div className="patient-file-meta">
               <span className="patient-file-demographics"><UserCheck aria-hidden="true" />{[patient.age != null ? `${patient.age} سنة` : null, patientGender || null].filter(Boolean).join(' · ') || '—'}</span>
               {patient.mobile && <span className="patient-file-phone"><Phone aria-hidden="true" /><bdi dir="ltr">{patient.mobile}</bdi></span>}
-              <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi dir="ltr">{lastVisitDate || 'لا توجد زيارات'}</bdi></span>
+              <span className="patient-file-last-visit"><Calendar aria-hidden="true" />آخر زيارة <bdi>{lastVisitDate ? formatDateDMY(lastVisitDate) : 'لا توجد زيارات'}</bdi></span>
               <span className="patient-file-created"><FileText aria-hidden="true" />تاريخ إنشاء الملف <bdi dir="ltr">{patient.firstVisit ? formatDateDMY(patient.firstVisit) : '—'}</bdi></span>
             </div>
           </div>
@@ -799,9 +800,9 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
       </div>
 
       <div className="patient-file-clinical-strip" aria-label="ملخص الزيارات">
-        <span><History aria-hidden="true" /><strong>{patient.sessions.length}</strong> جلسات</span>
-        <span><Layers aria-hidden="true" /><strong>{treatedTeethCount}</strong> أسنان مسجّلة</span>
-        <span><Crown aria-hidden="true" /><strong>{labCasesCount}</strong> جلسات تركيبات</span>
+        <span><History aria-hidden="true" />{arabicCount(patient.sessions.length, PLURAL.session)}</span>
+        <span><Layers aria-hidden="true" />{arabicCount(treatedTeethCount, PLURAL.tooth)}</span>
+        <span><Crown aria-hidden="true" />{arabicCount(labCasesCount, PLURAL.prostheticSession)}</span>
         {patient.notes?.trim() && <span className="patient-file-note"><FileText aria-hidden="true" />{patient.notes}</span>}
       </div>
 

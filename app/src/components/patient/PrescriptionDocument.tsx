@@ -32,7 +32,7 @@ export function createPrescriptionDocument(data: PrescriptionImageData, ref?: Re
       </div>
       <div dir="ltr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, ...latin }}>
         {design.showLogo && (data.clinicLogo ? <img src={data.clinicLogo} alt={data.clinicName} className="rx-identity-logo" width="64" height="64" style={{ width: 64, height: 64, objectFit: 'contain', transform: 'none', flexShrink: 0 }} /> : tooth(false, ink, gold))}
-        <strong dir="ltr" style={{ color: ink, fontSize: 13, textAlign: 'center', ...text, unicodeBidi: 'isolate' }}>{data.doctorEnglish}</strong>
+        {data.doctorEnglish ? <strong dir="ltr" style={{ color: ink, fontSize: 13, textAlign: 'center', ...text, unicodeBidi: 'isolate' }}>{data.doctorEnglish}</strong> : null}
       </div>
     </div>
     <div style={{ border: `1px solid ${gold}`, borderRadius: 12, padding: '9px 12px', marginTop: 14, color: ink, backgroundColor: '#fffcf5', fontWeight: 700 }}>
@@ -61,10 +61,10 @@ export function createPrescriptionDocument(data: PrescriptionImageData, ref?: Re
     </div>
     <div style={{ marginTop: 12, breakInside: 'avoid' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: ink, marginBottom: 8 }}><strong style={{ minWidth: 0, ...text }}>{data.clinicName}</strong>{design.showFileNo && <span style={{ minWidth: 0, color: '#64748b', fontSize: 11, ...text }}>ملف <bdi dir="ltr">#{data.fileNo}</bdi></span>}</div>
-      <div style={{ backgroundColor: ink, color: prescriptionContrastColor(ink), padding: '10px 12px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 14 }}>
-        <strong dir="ltr" style={{ fontSize: 14, minWidth: 0, flex: '0 1 40%', ...text, ...latin }}>{data.phone}</strong>
-        <span dir="rtl" style={{ fontSize: 11, minWidth: 0, flex: 1, ...text, ...arabic }}>{data.address}</span>
-      </div>
+      {(data.phone || data.address) && <div style={{ backgroundColor: ink, color: prescriptionContrastColor(ink), padding: '10px 12px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 14 }}>
+        {data.phone ? <strong dir="ltr" style={{ fontSize: 14, minWidth: 0, flex: '0 1 40%', ...text, ...latin }}>{data.phone}</strong> : null}
+        {data.address ? <span dir="rtl" style={{ fontSize: 11, minWidth: 0, flex: 1, ...text, ...arabic }}>{data.address}</span> : null}
+      </div>}
       {design.footerNote && <div style={{ marginTop: 8, textAlign: 'center', fontSize: 11 + fontDelta, color: '#475569', ...text }}>{design.footerNote}</div>}
     </div>
   </div>;
