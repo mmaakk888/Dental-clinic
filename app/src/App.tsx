@@ -790,6 +790,11 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
     });
   };
 
+  // Admin-only purge: removes a cancelled appointment record entirely (the plain delete is a status change).
+  const handlePurgeAppointment = (apptId: string) => {
+    if (runtime) return runtime.action('appointment.purge', {id: apptId});
+  };
+
   const handleDeleteAppointment = (apptId: string) => {
     if (runtime) return runtime.action('appointment.delete', {id: apptId});
     return commitDomain(['manage_appointments'], data => ({ ...data, appointments: data.appointments.filter(a => a.id !== apptId) }));
@@ -1462,6 +1467,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 onUpdateApptStatus={handleUpdateApptStatus}
                 onSavePatient={(['doctor', 'admin'].includes(currentUser?.role || '') || canPerformAction(currentUser, 'add_patient')) ? handleSavePatient : undefined}
                 nextFileNo={getNextPatientFileNo(patients)}
+                onDeleteAppointment={['doctor', 'admin'].includes(currentUser?.role || '') ? handlePurgeAppointment : undefined}
                 onBackToHome={() => handleNavigateWithSubTab('home')}
               />
             ) : (

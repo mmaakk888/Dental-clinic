@@ -9,6 +9,8 @@ interface AppointmentStatusModalProps {
   appointment: Appointment | null;
   onClose: () => void;
   onSelectStatus: (status: AppointmentStatus) => Promise<void> | void;
+  /** Admin-only: permanently remove a cancelled appointment record. */
+  onDelete?: () => Promise<void> | void;
 }
 
 export interface StatusOptionConfig {
@@ -108,10 +110,11 @@ export const AppointmentStatusModal: React.FC<AppointmentStatusModalProps> = ({
   appointment,
   onClose,
   onSelectStatus,
+  onDelete,
 }) => {
   const [selectedUpdatingKey, setSelectedUpdatingKey] = useState<AppointmentStatus | null>(null);
   const updatingRef = useRef(false);
-  const { showToast } = useToastAndConfirm();
+  const { showToast, askConfirm } = useToastAndConfirm();
   const closeDialog = () => { if (!updatingRef.current) onClose(); };
   const dialogRef = useAppointmentDialog(Boolean(appointment), closeDialog);
 
@@ -233,6 +236,35 @@ export const AppointmentStatusModal: React.FC<AppointmentStatusModalProps> = ({
             );
           })}
         </div>
+
+        {onDelete && appointment.status === 'cancelled' && (
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <button
+              type="button"
+              disabled={selectedUpdatingKey !== null}
+              onClick={() => {
+                if (updatingRef.current) return;
+                askConfirm({
+                  title: 'حذف الموعد نهائيًا',
+                  message: `سيُحذف سجل موعد ${appointment.patientName} الملغي بكل بياناته. لا يمكن التراجع.`,
+                  confirmLabel: 'حذف الموعد',
+                  tone: 'danger',
+                  onConfirm: async () => {
+                    updatingRef.current = true;
+                    setSelectedUpdatingKey('cancelled');
+                    try { await onDelete(); onClose(); }
+                    catch { showToast('تعذّر حذف الموعد. حاول مرة أخرى.', 'error'); }
+                    finally { updatingRef.current = false; setSelectedUpdatingKey(null); }
+                  }
+                });
+              }}
+              className="w-full min-h-[48px] rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-bold touch-manipulation cursor-pointer"
+            >
+              حذف الموعد نهائيًا
+            </button>
+            <p className="text-xs text-slate-500">يحذف سجل الموعد الملغي من الجدول. لا يمكن التراجع.</p>
+          </div>
+        )}
       </div>
     </div>
   );

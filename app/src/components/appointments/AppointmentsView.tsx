@@ -28,6 +28,7 @@ interface AppointmentsViewProps {
   onAddFirstPatient?: () => void;
   onSavePatient?: (patientData: Omit<Patient, 'sessions' | 'payments'>, originalId?: string) => string | void | Promise<string | void>;
   nextFileNo?: string;
+  onDeleteAppointment?: (id: string) => Promise<void> | void;
 }
 
 function getWeekDays(referenceDate: Date) {
@@ -81,7 +82,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
   localAuditEnabled = true,
   onAddFirstPatient,
   onSavePatient,
-  nextFileNo
+  nextFileNo,
+  onDeleteAppointment
 }) => {
   const { showToast, validationFail, askConfirm } = useToastAndConfirm();
   const { saving, run } = useConfirmedAction();
@@ -977,6 +979,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = React.memo(({
         appointment={statusModalAppt}
         onClose={() => setStatusModalAppt(null)}
         onSelectStatus={handleSelectStatus}
+        onDelete={onDeleteAppointment && statusModalAppt ? () => onDeleteAppointment(statusModalAppt.id) : undefined}
       />
     </div>
   );
