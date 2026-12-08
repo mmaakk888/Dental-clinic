@@ -14,6 +14,7 @@ import { ExaminationFeeToggle } from './common/ExaminationFeeToggle';
 import { ToothSelectionGrid } from './common/ToothSelectionGrid';
 import './ProstheticOrderForm.css';
 import DateField from './common/DateField';
+import { arabicDigits } from '../utils/arabicPlural';
 
 export interface ProstheticOrderFormProps {
   patient?: Patient;
@@ -128,7 +129,7 @@ export function ProstheticOrderForm({ patient, patients = [], labs = [], routing
             {labProblem === 'no-service' && <> · لا توجد خدمة «{material}» في فهرس هذا المعمل.</>}
             {labProblem === 'no-price' && <> · سعر المعمل لهذه الخامة غير محدد؛ حدده من الإعدادات ← أسعار المعامل. لن تُحفظ التركيبة بصفر.</>}
           </p>}
-          <details className="prosthetic-order-teeth"><summary><span>تحديد الأسنان (اختياري)</span><span>{teethIds.length > 0 ? `${teethIds.length} محدد · تعديل` : 'اختيار من الخريطة'}</span></summary><p className="prosthetic-order-hint">يمكن ترك الأسنان غير محددة مؤقتًا.{kind === 'fixed' && ' عند تحديدها يجب أن يساوي عددها عدد الكراونات.'}</p><ToothSelectionGrid ariaLabel="أسنان التركيبة" mode="multiple" value={teethIds} onChange={selectTeeth} dentition={toothKind} onDentitionChange={setToothKind} disabled={saving} />{teethIds.length > 0 && <button type="button" className="prosthetic-order-secondary" onClick={() => setTeethIds([])}>إلغاء تحديد الأسنان</button>}</details>
+          <details className="prosthetic-order-teeth"><summary><span>تحديد الأسنان (اختياري)</span><span>{teethIds.length > 0 ? `${arabicDigits(teethIds.length)} محدد · تعديل` : 'اختيار من الخريطة'}</span></summary><p className="prosthetic-order-hint">يمكن ترك الأسنان غير محددة مؤقتًا.{kind === 'fixed' && ' عند تحديدها يجب أن يساوي عددها عدد الكراونات.'}</p><ToothSelectionGrid ariaLabel="أسنان التركيبة" mode="multiple" value={teethIds} onChange={selectTeeth} dentition={toothKind} onDentitionChange={setToothKind} disabled={saving} />{teethIds.length > 0 && <button type="button" className="prosthetic-order-secondary" onClick={() => setTeethIds([])}>إلغاء تحديد الأسنان</button>}</details>
         </section>
         <section className="prosthetic-order-section"><h3>٣. الكشف والتحصيل النقدي</h3><ExaminationFeeToggle selected={withExamination} fee={configuredExamFee} onChange={setWithExamination} disabled={saving} /><div className="prosthetic-order-grid">{canRegisterPayment && <label>المدفوع الآن نقدًا<input aria-label="المبلغ المحصّل للتركيبة" type="number" min="0" step="0.01" value={paidText} onChange={event => setPaidText(event.target.value)} placeholder="0" inputMode="decimal" /><small>اكتب المبلغ الذي استلمته فعلًا؛ لا يُملأ تلقائيًا.</small></label>}</div>{!canRegisterPayment && <p className="prosthetic-order-hint">هذا الحساب يسجّل التركيبة دون تحصيل؛ تُسجّل الدفعة لاحقًا بواسطة صاحب الصلاحية.</p>}
           <dl className="prosthetic-order-totals"><div><dt>التركيبة</dt><dd><bdi>{unitPrice === undefined ? '—' : money(treatmentTotal)}</bdi></dd></div><div><dt>الكشف</dt><dd><bdi>{money(examAmount)}</bdi></dd></div><div><dt>الإجمالي</dt><dd><bdi>{unitPrice === undefined ? '—' : money(total)}</bdi></dd></div><div><dt>المحصّل الآن</dt><dd><bdi>{money(paid)}</bdi></dd></div><div><dt>المتبقي للمريض</dt><dd><bdi>{unitPrice === undefined ? '—' : money(remaining)}</bdi></dd></div></dl>

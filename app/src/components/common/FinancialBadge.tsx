@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Clock, ShieldCheck } from 'lucide-react';
+import { arabicDigits } from '../../utils/arabicPlural';
 
 interface BalanceProgressMeterProps {
   total: number;
@@ -117,8 +118,8 @@ export const BalanceProgressMeter: React.FC<BalanceProgressMeterProps> = ({
         </div>
         {showPercentages && (
           <div className="flex justify-between items-center text-xs font-bold text-slate-500 px-0.5">
-            <span>مدفوع: {paidRatio}%</span>
-            <span>متبقي: {remainingRatio}%</span>
+            <span>مدفوع: {arabicDigits(paidRatio)}%</span>
+            <span>متبقي: {arabicDigits(remainingRatio)}%</span>
           </div>
         )}
       </div>
@@ -215,7 +216,7 @@ export const VisualFinancialCard: React.FC<VisualFinancialCardProps> = ({
           </div>
           {ratioPercent !== undefined && (
             <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/25 text-xs font-black text-amber-200">
-              {ratioPercent}% {ratioLabel || ''}
+              {arabicDigits(ratioPercent)}% {ratioLabel || ''}
             </span>
           )}
         </div>

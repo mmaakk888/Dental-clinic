@@ -15,6 +15,7 @@ import {patientSessionTimeline} from '../../utils/patientTimeline';
 import {normalizePrescriptionTemplate, normalizePrescriptionDesign, type PrescriptionTemplate} from '../../utils/prescriptionTemplate';
 import DateField from '../common/DateField';
 import { formatDateDMY } from '../../utils/dateFormat';
+import { arabicCount, PLURAL } from '../../utils/arabicPlural';
 
 interface PrescriptionAndInstructionsViewProps {
   onSavePrescription?: (patientId:string,value:PrescriptionDraft)=>Promise<string>;
@@ -557,7 +558,7 @@ export const PrescriptionAndInstructionsView: React.FC<PrescriptionAndInstructio
               </form>
             </details>
 
-            <section className="rx-card" aria-label="الأدوية المضافة للروشتة"><h3 className="rx-card-heading"><span>الأدوية المضافة</span><small>{rxItems.length} دواء</small></h3>
+            <section className="rx-card" aria-label="الأدوية المضافة للروشتة"><h3 className="rx-card-heading"><span>الأدوية المضافة</span><small>{arabicCount(rxItems.length, PLURAL.drug)}</small></h3>
               {!rxItems.length ? <p className="rx-empty-note">اختر دواءً من الفهرس أو أضف دواءً مخصصًا، ثم راجع الجرعة والمدة هنا.</p> : <div className="rx-edit-list">{rxItems.map((item, index) => <div className="rx-edit-item" key={item.id}><div className="rx-edit-item-heading"><span>الدواء {index + 1}</span><button type="button" className="rx-remove-drug" aria-label={`حذف الدواء ${index + 1}`} onClick={() => handleRemoveRxItem(item.id)}><Trash2 aria-hidden="true" /></button></div><label>اسم الدواء<input aria-label={`اسم الدواء ${index + 1}`} value={item.drugName} onChange={event => updateRxItem(item.id, { drugName: event.target.value })} dir="auto" /></label><div className="rx-dose-grid"><label>الجرعة<input aria-label={`جرعة الدواء ${index + 1}`} value={item.dosage} onChange={event => updateRxItem(item.id, { dosage: event.target.value })} dir="auto" /></label><label>المدة<input aria-label={`مدة الدواء ${index + 1}`} value={item.duration} onChange={event => updateRxItem(item.id, { duration: event.target.value })} dir="auto" /></label></div></div>)}</div>}
             </section>
 

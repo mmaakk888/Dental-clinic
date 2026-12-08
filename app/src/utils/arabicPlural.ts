@@ -25,6 +25,7 @@ export const PLURAL = {
   labCase: { one: 'حالة', two: 'حالتان', few: 'حالات', many: 'حالة' },
   service: { one: 'خدمة', two: 'خدمتان', few: 'خدمات', many: 'خدمة' },
   file: { one: 'ملف', two: 'ملفان', few: 'ملفات', many: 'ملف' },
+  drug: { one: 'دواء', two: 'دواءان', few: 'أدوية', many: 'دواء' },
 } as const satisfies Record<string, PluralForms>;
 
 export const arabicCount = (count: number, forms: PluralForms): string => {

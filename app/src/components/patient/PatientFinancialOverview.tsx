@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, EyeOff, Wallet } from 'lucide-react';
+import { arabicDigits } from '../../utils/arabicPlural';
 
 interface PatientFinancialOverviewProps {
   total: number;
@@ -29,7 +30,7 @@ export function PatientFinancialOverview({ total, paid, remaining, isPrivacyMode
           <div className={revealRemaining && remaining > 0 ? 'patient-balance-due' : 'patient-balance-neutral'}><dt>المتبقي</dt><dd>{revealRemaining ? <><bdi>{money(remaining)}</bdi><small>ج.م</small></> : <span aria-label="المتبقي غير متاح لهذا الحساب">—</span>}</dd></div>
         </dl>
         {revealRemaining && total > 0 && <div className="patient-balance-progress">
-          <span>تم تحصيل <bdi>{ratio}%</bdi></span>
+          <span>تم تحصيل <bdi>{arabicDigits(ratio)}%</bdi></span>
           <div role="progressbar" aria-label="نسبة سداد حساب المريض" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio}><i style={{ width: `${ratio}%` }} /></div>
         </div>}
         {total === 0 && paid === 0 && revealRemaining && <p className="patient-balance-empty">لا توجد مبالغ مسجّلة حتى الآن.</p>}

@@ -7,7 +7,7 @@ import { ToothChart } from './ToothChart';
 import { WhatsAppComposer } from './WhatsAppComposer';
 import { PrescriptionAndInstructionsView } from './PrescriptionAndInstructionsView';
 import { ProstheticOrderForm } from '../ProstheticOrderForm';
-import { arabicCount, PLURAL } from '../../utils/arabicPlural';
+import { arabicCount, PLURAL, arabicDigits } from '../../utils/arabicPlural';
 import type { ProstheticOrderInput } from '../../utils/prostheticWorkflow';
 import {
   ArrowRight, Phone, MessageCircle, Edit3, Trash2, Plus,
@@ -973,7 +973,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                           <div className="patient-session-heading">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="patient-session-number">جلسة <bdi>{number}</bdi></span>
+                                <span className="patient-session-number">جلسة <bdi>{arabicDigits(number)}</bdi></span>
                                 <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">
                                   {s.type}
                                 </h4>
@@ -982,7 +982,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                                 )}
                                 {s.toothLabel && (
                                   <span className="text-[11px] bg-slate-200 text-slate-800 px-2 py-0.5 rounded-md font-bold">
-                                    {s.toothLabel}
+                                    {arabicDigits(s.toothLabel)}
                                   </span>
                                 )}
                               </div>
@@ -1263,7 +1263,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                         key={s.id}
                         className="patient-file-finance-row"
                       >
-                        <header><div><strong>جلسة {number} · {s.type}</strong><small>{s.toothLabel || 'خدمة عامة'}</small></div><time dateTime={s.date}><bdi dir="ltr">{formatDateDMY(s.date)}</bdi></time></header>
+                        <header><div><strong>جلسة {arabicDigits(number)} · {s.type}</strong><small>{arabicDigits(s.toothLabel || 'خدمة عامة')}</small></div><time dateTime={s.date}><bdi dir="ltr">{formatDateDMY(s.date)}</bdi></time></header>
                         <dl>
                           <div><dt>بعد الخصم</dt><dd><bdi>{maskMoney(Math.max(0, s.amount - (s.discount || 0)))}</bdi></dd></div>
                           <div><dt>المدفوع</dt><dd><bdi>{maskMoney(getSessionCollected(s))}</bdi></dd></div>
@@ -1692,11 +1692,11 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 >
                   {[...numberedSessions].reverse().map(({session:s,number}) => (
                     <option key={s.id} value={s.id} disabled={canRevealRemainingBalance && getPatientSessionReceiptLimit(patient,s)<=0}>
-                      جلسة {number} · {formatDateDMY(s.date)} · {s.type} ({s.toothLabel || 'عام'}){getPatientCollectionPresentation(patient, s, canRevealRemainingBalance).optionSuffix}
+                      جلسة {arabicDigits(number)} · {formatDateDMY(s.date)} · {s.type} ({arabicDigits(s.toothLabel || 'عام')}){getPatientCollectionPresentation(patient, s, canRevealRemainingBalance).optionSuffix}
                     </option>
                   ))}
                 </select>
-                {paymentSession && <p className="patient-payment-context">الدفعة ستُسجّل على جلسة {sessionNumbers.get(paymentSession.id)} بتاريخ <bdi dir="ltr">{formatDateDMY(paymentSession.date)}</bdi> — {paymentSession.type}. تاريخ التحصيل أدناه مستقل عن تاريخ تنفيذ الخدمة.</p>}
+                {paymentSession && <p className="patient-payment-context">الدفعة ستُسجّل على جلسة {arabicDigits(String(sessionNumbers.get(paymentSession.id) ?? ''))} بتاريخ <bdi dir="ltr">{formatDateDMY(paymentSession.date)}</bdi> — {paymentSession.type}. تاريخ التحصيل أدناه مستقل عن تاريخ تنفيذ الخدمة.</p>}
                 <ProstheticCoverageHint hint={prostheticHint} currentSessionId={selectedSessionForPayment?.id} onUseProstheticSession={id => {
                   const session = patient.sessions.find(record => record.id === id);
                   if (session) { setSelectedSessionForPayment(session); setPaymentAmount(''); setIsPaymentAmountDefault(false); }
