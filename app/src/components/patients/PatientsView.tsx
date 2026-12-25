@@ -945,22 +945,22 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                 </div>
               </div>
               <ul className="space-y-2">
-                {duplicateMatches.slice(0, 5).map(match => (
-                  <li key={match.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                    <span className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0">
-                      <small className="text-[9px] text-slate-500 font-bold leading-none">ملف</small>
-                      <strong className="text-sm font-black text-slate-900 leading-tight">{match.id}</strong>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block text-sm font-bold text-slate-900 truncate">{match.name}</strong>
-                      <small className="block text-[11px] text-slate-500 font-bold" dir="ltr">{match.mobile || 'بدون رقم'}</small>
-                    </span>
-                    <span className="flex flex-col items-end gap-1 shrink-0">
-                      {match.reasons.includes('phone') && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">نفس الموبايل</span>}
-                      {match.reasons.includes('name') && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">اسم قريب</span>}
-                    </span>
-                  </li>
-                ))}
+                {duplicateMatches.slice(0, 5).map(match => {
+                  const reason = [match.reasons.includes('phone') ? 'نفس الموبايل' : '', match.reasons.includes('name') ? 'اسم قريب' : ''].filter(Boolean).join(' · ');
+                  return (
+                    <li key={match.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                      <span className="w-14 shrink-0 rounded-xl bg-white border border-slate-200 py-1.5 text-center">
+                        <span className="block text-[9px] font-bold text-slate-500 leading-none">ملف</span>
+                        <span className="block text-sm font-black text-slate-900 leading-tight mt-1">{match.id}</span>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-900 leading-6 break-words">{match.name}</p>
+                        <p className="text-[11px] font-semibold text-slate-500 leading-5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{match.mobile || 'بدون رقم'}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2.5 py-1 leading-none whitespace-nowrap">{reason}</span>
+                    </li>
+                  );
+                })}
               </ul>
               {duplicateMatches.length > 5 && <p className="text-[11px] text-slate-500 font-bold">و{duplicateMatches.length - 5} ملف آخر مشابه.</p>}
               <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
