@@ -139,3 +139,27 @@ test('directory index reads record search fields once, never per keystroke or so
   }
   assert.equal(fieldReads, records.length * 3);
 });
+
+test('finds names regardless of alef, taa marbuta, alef maqsura, tatweel and spacing', () => {
+  const records = [
+    { id: '501', name: 'أحمد محمود', mobile: '01011111111' },
+    { id: '502', name: 'فاطمة السيد', mobile: '01022222222' },
+    { id: '503', name: 'إيمان عبد المجيد', mobile: '01033333333' },
+    { id: '504', name: 'مصطفى كامل', mobile: '01044444444' },
+    { id: '505', name: 'عبد الله  محمد', mobile: '01055555555' },
+  ];
+  const index = createPatientDirectoryIndex(records);
+  const found = (query: string) => searchPatientDirectory(index, query, 'name').map(record => record.id);
+
+  assert.deepEqual(found('احمد'), ['501']);
+  assert.deepEqual(found('أحمد'), ['501']);
+  assert.deepEqual(found('فاطمه'), ['502']);
+  assert.deepEqual(found('فاطمة'), ['502']);
+  assert.deepEqual(found('ايمان'), ['503']);
+  assert.deepEqual(found('إيمان'), ['503']);
+  assert.deepEqual(found('مصطفي'), ['504']);
+  assert.deepEqual(found('مصطفى'), ['504']);
+  assert.deepEqual(found('عبـــد الله محمد'), ['505']);
+  assert.deepEqual(found('عبد الله محمد'), ['505']);
+  assert.deepEqual(found('فَاطِمَة'), ['502']);
+});

@@ -24,6 +24,7 @@ export const normalizeDirectoryName = (value: string): string => normalizeDirect
   .replace(/ـ/g, '')
   .replace(/[أإآٱ]/g, 'ا')
   .replace(/[ىی]/g, 'ي')
+  .replace(/ة(?=\s|$)/g, 'ه')
   .replace(/\s+/g, ' ')
   .trim()
   .toLowerCase();
