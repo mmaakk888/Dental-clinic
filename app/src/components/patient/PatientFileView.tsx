@@ -158,7 +158,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     : patient.gender === 'male' || patient.gender === 'ذكر' ? 'ذكر' : '';
 
   // Primary Active Tab State
-  const [activeTab, setActiveTab] = useState<'info' | 'medical' | 'chart' | 'sessions' | 'appointments' | 'finance' | 'prescription'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'chart' | 'care' | 'rx'>('info');
 
   // Selected Tooth State (shared between ToothChart & SelectedToothPanel & Bottom Action Bar)
   const [selectedToothId, setSelectedToothId] = useState<string | null>(null);
@@ -748,6 +748,15 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     </>
   );
 
+  const toothTabIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5c-2-2-6-2-7 1-1 4 1 6 2 11 .5 3 2 4 3 0l1-4c.3-1 1.7-1 2 0l1 4c1 4 2.5 3 3 0 1-5 3-7 2-11-1-3-5-3-7-1Z" /><path d="M9 4c1 1.5 3 2 5 2" /></svg>;
+
+  const fileTabs: { key: typeof activeTab; label: string; icon: React.ReactNode }[] = [
+    { key: 'info', label: 'البيانات الأساسية', icon: <UserCheck aria-hidden="true" /> },
+    { key: 'chart', label: 'مخطط الأسنان', icon: toothTabIcon },
+    { key: 'care', label: 'العلاج والحساب', icon: <Wallet aria-hidden="true" /> },
+    { key: 'rx', label: 'الوصفات والمواعيد', icon: <Calendar aria-hidden="true" /> },
+  ];
+
   return (
     <div className="patient-file font-tajawal antialiased text-slate-800" dir="rtl">
       {canEditPatients && isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patient={patient} labs={labs} routing={prostheticRouting} showLabCost={showLabCost} crownPrices={crownPrices} examinationFee={configuredExamFee} initialToothId={prostheticTooth} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
@@ -796,7 +805,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
 
       <PatientFinancialOverview total={totalRequired} paid={totalPaid} remaining={totalRemain}
         isPrivacyMode={isPrivacyMode} canViewRemainingBalance={canViewRemainingBalance}
-        onOpenDetails={() => { setActiveTab('finance'); setShowFinancialDetails(true); }} />
+        onOpenDetails={() => { setActiveTab('care'); setShowFinancialDetails(true); }} />
       </div>
 
       <div className="patient-file-clinical-strip" aria-label="ملخص الزيارات">
@@ -807,44 +816,19 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
       </div>
 
       <nav className="patient-file-tabs" aria-label="أقسام ملف المريض">
-        {[
-          { key: 'info', label: 'بيانات', icon: <UserCheck aria-hidden="true" /> },
-          { key: 'medical', label: 'تاريخ طبي', icon: <Activity aria-hidden="true" /> },
-          { key: 'chart', label: 'الأسنان', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5c-2-2-6-2-7 1-1 4 1 6 2 11 .5 3 2 4 3 0l1-4c.3-1 1.7-1 2 0l1 4c1 4 2.5 3 3 0 1-5 3-7 2-11-1-3-5-3-7-1Z" /><path d="M9 4c1 1.5 3 2 5 2" /></svg> },
-          { key: 'sessions', label: 'جلسات', icon: <History aria-hidden="true" /> },
-          { key: 'finance', label: 'فلوس', icon: <Wallet aria-hidden="true" /> },
-          ...(canUseRx ? [{ key: 'prescription', label: 'روشتات', icon: <FileText aria-hidden="true" /> }] : []),
-          { key: 'appointments', label: 'المواعيد', icon: <Calendar aria-hidden="true" /> },
-        ].map(tab => <button type="button" key={tab.key} aria-pressed={activeTab === tab.key}
-          aria-controls="patient-file-content" onClick={() => setActiveTab(tab.key as typeof activeTab)}>
-          {tab.icon}<span>{tab.label}</span>
-        </button>)}
+        {fileTabs.map(tab => (
+          <button type="button" key={tab.key}
+            className="patient-file-tab"
+            aria-pressed={activeTab === tab.key}
+            aria-controls="patient-file-content"
+            onClick={() => setActiveTab(tab.key)}>
+            {tab.icon}<span>{tab.label}</span>
+          </button>
+        ))}
       </nav>
 
       <div className="patient-file-content-shell">
         <div id="patient-file-content" className="patient-file-content">
-          {/* 5.0 Medical History Tab */}
-          {activeTab === 'medical' && (
-            <div className="space-y-3">
-              <section className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2"><Activity className="w-4 h-4 text-[#165954]" aria-hidden="true" />الحساسية والمعلومة الطبية</h3>
-                  {canEditPatients && <button type="button" onClick={handleOpenEditPatient} className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#165954]">تعديل</button>}
-                </div>
-                {patient.allergy?.trim()
-                  ? <p className="text-sm font-bold text-slate-800 leading-7 whitespace-pre-line">{patient.allergy}</p>
-                  : <p className="text-xs text-slate-500 leading-6">لا توجد حساسية أو معلومة طبية مسجّلة في الملف.</p>}
-              </section>
-              <section className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2"><FileText className="w-4 h-4 text-[#165954]" aria-hidden="true" />ملاحظات العيادة العامة</h3>
-                  {canEditPatients && <button type="button" onClick={handleOpenEditPatient} className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#165954]">تعديل</button>}
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{patient.notes || 'لا توجد ملاحظات مدونة.'}</p>
-              </section>
-            </div>
-          )}
-
           {/* 5.1 Tooth Chart Tab & Selected Tooth Card */}
           {activeTab === 'chart' && (
             <div className={`patient-file-chart-layout${selectedToothId ? ' patient-file-chart-layout--selected' : ''}`}>
@@ -954,7 +938,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.2 Sessions Timeline Tab */}
-          {activeTab === 'sessions' && (
+          {activeTab === 'care' && (
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
@@ -1103,8 +1087,27 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
             </div>
           )}
 
+          {/* 5.5 Prescription & Instructions Tab */}
+          {canUseRx && <div hidden={activeTab!=='rx'}>
+            <PrescriptionAndInstructionsView
+              patient={patient}
+              clinicName={clinicName}
+              clinicLogo={clinicLogo}
+              drugCatalog={drugCatalog}
+              canSendWhatsApp={canUseWhatsApp}
+              onAuthorizeWhatsappSend={onAuthorizeWhatsappSend}
+              canPrint={capabilities?.exportData === true && !isPrivacyMode}
+              onAuthorizePrint={onAuthorizePrint}
+              onPrepareOutput={onPrepareOutput}
+              prescriptionHeader={prescriptionHeader}
+              prescriptionTemplate={prescriptionTemplate}
+              onSavePrescription={canEditPatients ? onSavePrescription : undefined}
+              onDirtyChange={onRxDirtyChange}
+            />
+          </div>}
+
           {/* 5.3 Appointments Tab */}
-          {activeTab === 'appointments' && (
+          {activeTab === 'rx' && (
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
@@ -1243,7 +1246,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.4 Financial Summary Tab */}
-          {activeTab === 'finance' && (
+          {activeTab === 'care' && (
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
@@ -1300,30 +1303,12 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
             </div>
           )}
 
-          {/* 5.5 Prescription & Instructions Tab */}
-          {canUseRx && <div hidden={activeTab!=='prescription'}>
-            <PrescriptionAndInstructionsView
-              patient={patient}
-              clinicName={clinicName}
-              clinicLogo={clinicLogo}
-              drugCatalog={drugCatalog}
-              canSendWhatsApp={canUseWhatsApp}
-              onAuthorizeWhatsappSend={onAuthorizeWhatsappSend}
-              canPrint={capabilities?.exportData === true && !isPrivacyMode}
-              onAuthorizePrint={onAuthorizePrint}
-              onPrepareOutput={onPrepareOutput}
-              prescriptionHeader={prescriptionHeader}
-              prescriptionTemplate={prescriptionTemplate}
-              onSavePrescription={canEditPatients ? onSavePrescription : undefined}
-              onDirtyChange={onRxDirtyChange}
-            />
-          </div>}
-
           {/* 5.6 Info & Demographics Tab */}
           {activeTab === 'info' && (
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-              <h3 className="text-base font-black text-[#0f3d3e]">
-                بيانات الملف والتواصل
+              <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
+                <UserCheck className="w-5 h-5 text-[#0f3d3e]" aria-hidden="true" />
+                <span>البيانات الأساسية والتواصل</span>
               </h3>
 
               {/* Communication Hub */}
@@ -1409,6 +1394,25 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
                   <span className="text-slate-500 block">السن وتاريخ الزيارة الأولى:</span>
                   <span className="text-sm font-bold text-slate-900">{patient.age != null ? `${patient.age} سنة` : '—'} (زيارة أولى: {firstVisitDate})</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3">
+                <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-xs font-black text-[#0f3d3e] flex items-center gap-2"><Activity className="w-4 h-4 text-[#0f3d3e]" aria-hidden="true" /><span>الحساسية والمعلومة الطبية</span></h4>
+                    {canEditPatients && <button type="button" onClick={handleOpenEditPatient} className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#165954]">تعديل</button>}
+                  </div>
+                  {patient.allergy?.trim()
+                    ? <p className="text-sm font-bold text-slate-800 leading-7 whitespace-pre-line">{patient.allergy}</p>
+                    : <p className="text-xs text-slate-500 leading-6">لا توجد حساسية أو معلومة طبية مسجّلة في الملف.</p>}
+                </div>
+                <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-xs font-black text-[#0f3d3e] flex items-center gap-2"><FileText className="w-4 h-4 text-[#0f3d3e]" aria-hidden="true" /><span>ملاحظات العيادة العامة</span></h4>
+                    {canEditPatients && <button type="button" onClick={handleOpenEditPatient} className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#165954]">تعديل</button>}
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{patient.notes || 'لا توجد ملاحظات مدونة.'}</p>
                 </div>
               </div>
 

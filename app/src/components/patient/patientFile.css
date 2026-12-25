@@ -12,7 +12,6 @@
 .patient-file-icon--danger { color: #b42341; background: #fff1f3; }
 .patient-file svg { flex-shrink: 0; }
 .patient-file-header-tools { flex-wrap: wrap; justify-content: flex-end; }
-.patient-file-tabs button span { overflow-wrap: normal; white-space: nowrap; }
 .patient-file :is(.patient-file-icon,.patient-file-back,.patient-session-collect,.patient-session-details-button) svg { stroke-width: 1.8; }
 .patient-file button:disabled { cursor: not-allowed; opacity: .55; }
 .patient-file button:not(:disabled) { transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
@@ -47,14 +46,18 @@
 .patient-file-clinical-strip svg { width: 15px; height: 15px; }
 .patient-file-clinical-strip strong { color: #26444c; font-variant-numeric: tabular-nums; }
 .patient-file-clinical-strip .patient-file-note { flex-basis: 100%; align-items: start; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 5em; overflow-y: auto; line-height: 1.8; }
-.patient-file-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 5px; background: #f0f4f5; border: 1px solid #e0e8eb; border-radius: 16px; }
-.patient-file-tabs button:last-child { grid-column: span 2; }
-.patient-file-tabs button { min-width: 0; min-height: 46px; padding: 9px 4px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid transparent; border-radius: 11px; font-size: 12px; font-weight: 800; cursor: pointer; color: #526b75; white-space: nowrap; }
-.patient-file-tabs svg { width: 18px; height: 18px; stroke-width: 1.8; flex-shrink: 0; }
-.patient-file-tabs [aria-pressed="true"] { background: #165954; color: #fff; border-color: #165954; box-shadow: 0 2px 4px #193d4210; }
+.patient-file-tabs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding: 6px; background: #eef3f4; border: 1px solid #e0e8eb; border-radius: 18px; }
+.patient-file-tab { grid-column: span 3; min-width: 0; min-height: 74px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #526b75; font-family: inherit; font-size: 11px; font-weight: 800; line-height: 1.45; text-align: center; cursor: pointer; }
+.patient-file-tab--wide { grid-column: span 4; }
+.patient-file-tab span { display: block; min-height: 2.9em; white-space: normal; overflow-wrap: anywhere; }
+.patient-file-tab svg { width: 20px; height: 20px; stroke-width: 1.8; flex-shrink: 0; }
+.patient-file-tab:hover:not([aria-pressed="true"]) { background: #ffffff; color: #2c5459; }
+.patient-file-tab[aria-pressed="true"] { background: #165954; border-color: #165954; color: #ffffff; box-shadow: 0 2px 6px #193d4220; }
+@media (min-width: 640px) { .patient-file-tab { min-height: 58px; font-size: 12px; } }
 .patient-file :is(button, a):focus-visible { outline: 3px solid #148577; outline-offset: 3px; }
 .patient-file-content-shell, .patient-file-content { min-width: 0; }
 .patient-file-content > * { min-width: 0; }
+.patient-file-content > * + * { margin-top: 16px; }
 .patient-service-tooth-picker { min-width: 0; border: 1px solid #dce8e5; border-radius: 12px; padding: 8px; background: #fbfdfc; }
 .patient-service-tooth-picker > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 5px; cursor: pointer; color: #315b58; font-size: 13px; font-weight: 800; }
 .patient-service-tooth-picker > summary > span:last-child { color: #168071; font-size: 11px; }
@@ -148,8 +151,8 @@
   .patient-file-header { padding: 16px 20px; }
   .patient-file-actions { display: flex; flex-wrap: wrap; }
   .patient-file-actions > button { flex: 1 1 135px; }
-  .patient-file-tabs { display: flex; }
-  .patient-file-tabs button { flex: 1 1 0; min-height: 48px; font-size: 14px; }
+  .patient-file-tabs { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+  .patient-file-tab, .patient-file-tab--wide { grid-column: auto; }
   .patient-file-finance-row { grid-template-columns: 1fr minmax(260px, .8fr); align-items: center; gap: 18px; }
 }
 @media (min-width: 1100px) {
