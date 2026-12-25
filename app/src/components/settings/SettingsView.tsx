@@ -9,6 +9,7 @@ import type { ContentDraft } from '../../utils/clinicContent';
 import type { ClinicIdentitySettings } from '../../utils/storage';
 import { calculateDailyCollections } from '../../utils/financials';
 import type { WhatsAppSendAuthorization } from '../../utils/whatsappSafety';
+import type { Campaign, CampaignRecipientStatus } from '../../types';
 import { useAppointmentDialog } from '../appointments/useAppointmentDialog';
 import { serializeClinicCsv } from '../../utils/csvExport';
 import { retainVisitedSettingsSection } from './settingsSectionState';
@@ -73,6 +74,10 @@ interface SettingsViewProps {
   canImportPatients?: boolean;
   onAuthorizePatientImport: () => void;
   onAuthorizeWhatsappSend?: (request: WhatsAppSendAuthorization) => void;
+  campaigns?: Campaign[];
+  onSaveCampaign?: (campaign: Campaign) => void | Promise<void>;
+  onRecordCampaignRecipient?: (campaignId: string, phone: string, status: CampaignRecipientStatus) => void | Promise<void>;
+  onArchiveCampaign?: (campaignId: string) => void | Promise<void>;
   readWhatsappSettings?: () => WhatsappSettings;
   initialWhatsAppSection?: 'templates' | 'campaigns';
   appointments: Appointment[];
@@ -133,6 +138,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   canImportPatients = false,
   onAuthorizePatientImport,
   onAuthorizeWhatsappSend,
+  campaigns = [],
+  onSaveCampaign,
+  onRecordCampaignRecipient,
+  onArchiveCampaign,
   readWhatsappSettings,
   initialWhatsAppSection = 'templates',
   appointments,
@@ -284,7 +293,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {activeSubTab === 'whatsapp' && !canViewPatients && <p role="status" className="p-5 text-sm text-slate-600">جهات الاتصال والرسائل تشمل أسماء وأرقام المرضى. يلزم تفعيل صلاحية عرض المرضى مع الوصول للوحة التحكم.</p>}
         {visitedSections.has("whatsapp") && canViewPatients && (<div hidden={activeSubTab !== "whatsapp"}>
           <SettingsSectionContent label="إدارة واتساب">
-            <WhatsAppManagement onDirtyChange={whatsappDirty} clinicName={clinicName} whatsappSettings={whatsappSettings}
+            <WhatsAppManagement onDirtyChange={whatsappDirty} campaigns={campaigns} onSaveCampaign={onSaveCampaign} onRecordCampaignRecipient={onRecordCampaignRecipient} onArchiveCampaign={onArchiveCampaign} clinicName={clinicName} whatsappSettings={whatsappSettings}
               patients={patients} contacts={contacts} appointments={appointments} canViewPatientFinance={canViewPatientFinance}
               onSaveContact={onSaveContact} onDeleteContact={onDeleteContact} onOpenPatient={onOpenPatient}
               onAuthorizeSend={onAuthorizeWhatsappSend}

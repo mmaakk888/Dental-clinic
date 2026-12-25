@@ -25,7 +25,7 @@ async function withHarness(run: (h: ReturnType<typeof harness>) => Promise<void>
   try { await run(harness()); } finally { if (original) Object.defineProperty(globalThis, 'localStorage', original); else Reflect.deleteProperty(globalThis, 'localStorage'); }
 }
 function harness() {
-  const keys: Record<keyof ClinicDomainData, string> = { patients: 'dental_patients_v2', contacts: 'dental_contacts', appointments: 'dental_appointments_v2', labCases: 'dental_lab_cases_v2', expenses: 'dental_expenses_v2', materialUsages: 'dental_material_usages_v1' };
+  const keys: Record<keyof ClinicDomainData, string> = { patients: 'dental_patients_v2', contacts: 'dental_contacts', appointments: 'dental_appointments_v2', labCases: 'dental_lab_cases_v2', expenses: 'dental_expenses_v2', materialUsages: 'dental_material_usages_v1', campaigns: 'dental_campaigns_v1' };
   const values = new Map<string, string>(); const events: string[] = [], actions: string[] = [];
   for (const [field, key] of Object.entries(keys)) values.set(key, JSON.stringify(field === 'labCases' ? [item()] : []));
   let locked = false, queue = Promise.resolve(), beforeLock: (() => void) | undefined, failWrite = false, denied = '';

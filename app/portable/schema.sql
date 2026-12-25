@@ -37,6 +37,18 @@ CREATE TABLE IF NOT EXISTS dc_contacts (
  payload LONGTEXT NOT NULL, archived TINYINT NOT NULL DEFAULT 0,
  INDEX idx_contact_phone(phone), INDEX idx_contact_name(name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS dc_campaigns (
+ id VARCHAR(64) PRIMARY KEY, name VARCHAR(191) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'draft',
+ created_at VARCHAR(30) NOT NULL, payload LONGTEXT NOT NULL, archived TINYINT NOT NULL DEFAULT 0, revision BIGINT NOT NULL DEFAULT 1,
+ INDEX idx_campaign_created(created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS dc_campaign_recipients (
+ campaign_id VARCHAR(64) NOT NULL, phone VARCHAR(20) NOT NULL, name VARCHAR(200) NOT NULL DEFAULT '',
+ source VARCHAR(16) NOT NULL DEFAULT 'patient', file_no VARCHAR(32) NOT NULL DEFAULT '', patient_ids TEXT NULL,
+ name_order VARCHAR(200) NOT NULL DEFAULT '', status VARCHAR(16) NOT NULL DEFAULT 'pending',
+ recorded_at VARCHAR(30) NULL, recorded_by VARCHAR(64) NULL,
+ PRIMARY KEY (campaign_id, phone), INDEX idx_campaign_recipient_status(campaign_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS dc_appointments (
  id VARCHAR(128) PRIMARY KEY, patient_id VARCHAR(128) NULL, appointment_date CHAR(10) NOT NULL,
  start_minute INT NOT NULL, duration_minutes INT NOT NULL, status VARCHAR(24) NOT NULL, payload LONGTEXT NOT NULL,

@@ -1,5 +1,5 @@
 import {
-  Patient, Appointment, Lab, LabCase, ThemeSettings, UILabels, User, Expense, WhatsappSettings, DrugCatalogItem, MaterialUsage, ClinicContact
+  Patient, Appointment, Lab, LabCase, ThemeSettings, UILabels, User, Expense, WhatsappSettings, DrugCatalogItem, MaterialUsage, ClinicContact, Campaign
 } from '../types';
 import {
   INITIAL_PATIENTS,
@@ -36,6 +36,7 @@ const KEYS = {
   MATERIAL_USAGES: 'dental_material_usages_v1',
   WHATSAPP_SETTINGS: 'dental_whatsapp_settings_v2',
   DRUG_CATALOG: 'dental_drug_catalog_v2',
+  CAMPAIGNS: 'dental_campaigns_v1',
   PRIVACY_MODE: 'dental_privacy_mode_v2',
   CURRENT_USER: 'dental_current_user_v2',
   REMEMBERED_SESSION: 'dental_remembered_session_v2'
@@ -71,7 +72,7 @@ export const LABS_STORAGE_KEY = KEYS.LABS;
 export const WHATSAPP_SETTINGS_STORAGE_KEY = KEYS.WHATSAPP_SETTINGS;
 export const PRIVACY_MODE_STORAGE_KEY = KEYS.PRIVACY_MODE;
 export const PROSTHETIC_ROUTING_STORAGE_KEY = KEYS.PROSTHETIC_ROUTING;
-export const CLINIC_DOMAIN_STORAGE_KEYS = [KEYS.PATIENTS, KEYS.APPOINTMENTS, KEYS.LAB_CASES, KEYS.EXPENSES, KEYS.MATERIAL_USAGES, KEYS.CONTACTS] as const;
+export const CLINIC_DOMAIN_STORAGE_KEYS = [KEYS.PATIENTS, KEYS.APPOINTMENTS, KEYS.LAB_CASES, KEYS.EXPENSES, KEYS.MATERIAL_USAGES, KEYS.CONTACTS, KEYS.CAMPAIGNS] as const;
 
 export interface ClinicDomainData {
   patients: Patient[];
@@ -80,6 +81,7 @@ export interface ClinicDomainData {
   labCases: LabCase[];
   expenses: Expense[];
   materialUsages: MaterialUsage[];
+  campaigns?: Campaign[];
 }
 
 export interface ClinicIdentitySettings {
@@ -236,6 +238,7 @@ function getDomainData(): ClinicDomainData {
     labCases: readDomainArray<LabCase>(KEYS.LAB_CASES, []),
     expenses: readDomainArray<Expense>(KEYS.EXPENSES, []),
     materialUsages: readDomainArray(KEYS.MATERIAL_USAGES, []),
+    campaigns: readDomainArray<Campaign>(KEYS.CAMPAIGNS, []),
   };
 }
 
@@ -257,10 +260,10 @@ function saveDomainDataConfirmed(next: ClinicDomainData, previous: ClinicDomainD
   const pairs: [keyof ClinicDomainData, string][] = [
     ['patients', KEYS.PATIENTS], ['appointments', KEYS.APPOINTMENTS], ['labCases', KEYS.LAB_CASES],
     ['expenses', KEYS.EXPENSES], ['materialUsages', KEYS.MATERIAL_USAGES],
-    ['contacts', KEYS.CONTACTS],
+    ['contacts', KEYS.CONTACTS], ['campaigns', KEYS.CAMPAIGNS],
   ];
   const entries = pairs.filter(([field]) => JSON.stringify(next[field]) !== JSON.stringify(previous[field]))
-    .map(([field, key]) => [key, cloneStoredValue(next[field])] as [string, unknown]);
+    .map(([field, key]) => [key, cloneStoredValue(next[field] ?? [])] as [string, unknown]);
   if (entries.length) saveConfirmedSettings(entries, 'لم تكتمل العملية؛ راجع مساحة التخزين ثم أعد المحاولة.');
 }
 
@@ -286,7 +289,7 @@ export const Storage = {
       ['patients', KEYS.PATIENTS, [] as Patient[]], ['contacts', KEYS.CONTACTS, [] as ClinicContact[]],
       ['appointments', KEYS.APPOINTMENTS, [] as Appointment[]], ['labs', KEYS.LABS, [] as Lab[]],
       ['labCases', KEYS.LAB_CASES, [] as LabCase[]], ['expenses', KEYS.EXPENSES, [] as Expense[]],
-      ['materialUsages', KEYS.MATERIAL_USAGES, []], ['users', KEYS.USERS, DEFAULT_USERS],
+      ['materialUsages', KEYS.MATERIAL_USAGES, []], ['campaigns', KEYS.CAMPAIGNS, []], ['users', KEYS.USERS, DEFAULT_USERS],
       ['serviceTypes', KEYS.SERVICE_TYPES, DEFAULT_SERVICE_TYPES], ['crownPrices', KEYS.CROWN_PRICES, DEFAULT_PATIENT_CROWN_PRICES],
       ['clinicalPrices', KEYS.CLINICAL_PRICES, {}], ['examinationFee', KEYS.EXAMINATION_FEE, DEFAULT_EXAMINATION_FEE],
       ['prostheticRouting', KEYS.PROSTHETIC_ROUTING, cloneProstheticRouting()],
@@ -308,7 +311,7 @@ export const Storage = {
   saveBackupConfirmed: (data: Record<string, unknown>) => {
     const fields: [string, string][] = [
       ['patients', KEYS.PATIENTS], ['appointments', KEYS.APPOINTMENTS], ['labs', KEYS.LABS], ['labCases', KEYS.LAB_CASES],
-      ['contacts', KEYS.CONTACTS],
+      ['contacts', KEYS.CONTACTS], ['campaigns', KEYS.CAMPAIGNS],
       ['expenses', KEYS.EXPENSES], ['materialUsages', KEYS.MATERIAL_USAGES], ['users', KEYS.USERS],
       ['serviceTypes', KEYS.SERVICE_TYPES], ['crownPrices', KEYS.CROWN_PRICES], ['drugCatalog', KEYS.DRUG_CATALOG],
       ['clinicalPrices', KEYS.CLINICAL_PRICES], ['examinationFee', KEYS.EXAMINATION_FEE],

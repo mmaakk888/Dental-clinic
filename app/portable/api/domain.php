@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Clinic;
 require_once __DIR__.'/catalog-validation.php';
+require_once __DIR__.'/campaigns.php';
 require_once __DIR__.'/prescription-validation.php';
 
 final class Domain {
@@ -177,6 +178,9 @@ final class Domain {
         case 'settings.whatsapp':permit($u,$action);$v=validateWhatsAppSettings($args['value']??null);$this->updateSettings('whatsappSettings',$v);return null;
         case 'settings.prescription':permit($u,$action);$this->updateSettings('prescriptionTemplate',validatePrescriptionTemplate($args['value']??null));return null;
         case 'settings.drugs':permit($u,$action);if(!is_array($args['value'])||count($args['value'])>500)reject();foreach($args['value'] as $drug){id($drug['id']);text($drug['name'],191);}$this->updateSettings('drugCatalog',$args['value']);return null;
+        case 'campaign.save':permit($u,$action);return $this->saveCampaign($u,$args['value']??null);
+        case 'campaign.recipient':permit($u,$action);$this->campaignRecipientStatus($u,$args);return null;
+        case 'campaign.archive':permit($u,$action);$row=$this->db->one('SELECT * FROM dc_campaigns WHERE id=?',[id((string)($args['id']??''))]);if(!$row||!empty($row['archived']))reject('الحملة غير موجودة.',404);$this->db->q('UPDATE dc_campaigns SET archived=1 WHERE id=?',[$row['id']]);return null;
         case 'expense.save':permit($u,$action);$this->expense($args['value'],$u);return null;
         case 'expense.payment':permit($u,'expense.save');$this->expensePayment($args['id'],money($args['amount']),day($args['date']),text($args['note']??''),$u);return null;
         case 'expense.delete':permit($u,$action);$r=$this->existing('dc_expenses',$args['id']);if((int)$r['paid_cents']>0||$this->db->one('SELECT id FROM dc_expense_items WHERE expense_id=?',[$r['id']]))reject('لا يُحذف مصروف له مدفوعات أو مخزون؛ احتفظ بتاريخه.');$this->db->q('UPDATE dc_expenses SET archived=1 WHERE id=?',[$r['id']]);return null;
@@ -191,6 +195,61 @@ final class Domain {
         default:reject('العملية غير متاحة في هذا المسار.',404);
         }
     }
+
+    /** Saves a campaign and its recipients; recorded states are never reset by a later save. */
+    private function saveCampaign(array $u,mixed $value):string {
+        $clean=validateCampaignValue($value);
+        $requested=(is_array($value)&&isset($value['id'])&&(string)$value['id']!=='')?id((string)$value['id']):null;
+        $existing=$requested?$this->db->one('SELECT * FROM dc_campaigns WHERE id=?',[$requested]):null;
+        if($requested&&(!$existing||!empty($existing['archived'])))reject('الحملة غير موجودة.',404);
+        $campaignId=$requested??uuid();
+        $prior=$existing?decode($existing['payload']):[];
+        $createdAt=$prior['createdAt']??now();$createdBy=$prior['createdBy']??$u['id'];
+        $stored=[];foreach($this->db->q('SELECT phone,status,recorded_at,recorded_by FROM dc_campaign_recipients WHERE campaign_id=?',[$campaignId])->fetchAll() as $row)$stored[$row['phone']]=$row;
+        $recipients=[];
+        foreach($clean['recipients'] as $recipient){
+            $status=$recipient['status'];$recordedAt=null;$recordedBy=null;
+            if($status==='pending'&&isset($stored[$recipient['phone']])&&$stored[$recipient['phone']]['status']!=='pending'){
+                $status=$stored[$recipient['phone']]['status'];$recordedAt=$stored[$recipient['phone']]['recorded_at'];$recordedBy=$stored[$recipient['phone']]['recorded_by'];
+            }elseif($status!=='pending'){$recordedAt=now();$recordedBy=$u['id'];}
+            $recipients[]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['fileNo'],'patientIds'=>$recipient['patientIds'],'status'=>$status,'recordedAt'=>$recordedAt,'recordedBy'=>$recordedBy];
+        }
+        $payload=['id'=>$campaignId,'name'=>$clean['name'],'type'=>$clean['type'],'message'=>$clean['message'],'link'=>$clean['link'],'createdAt'=>$createdAt,'createdBy'=>$createdBy,'status'=>$clean['status'],'audience'=>$clean['audience']];
+        if($existing)$this->db->q('UPDATE dc_campaigns SET name=?,status=?,payload=?,revision=revision+1 WHERE id=?',[$clean['name'],$clean['status'],json($payload),$campaignId]);
+        else $this->db->q('INSERT INTO dc_campaigns(id,name,status,created_at,payload) VALUES (?,?,?,?,?)',[$campaignId,$clean['name'],$clean['status'],$createdAt,json($payload)]);
+        $keep=array_column($recipients,'phone');
+        foreach($stored as $phone=>$row)if(!in_array($phone,$keep,true))$this->db->q('DELETE FROM dc_campaign_recipients WHERE campaign_id=? AND phone=?',[$campaignId,$phone]);
+        foreach($recipients as $recipient)$this->db->q('INSERT INTO dc_campaign_recipients(campaign_id,phone,name,name_order,source,file_no,patient_ids,status,recorded_at,recorded_by) VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name),name_order=VALUES(name_order),source=VALUES(source),file_no=VALUES(file_no),patient_ids=VALUES(patient_ids),status=VALUES(status),recorded_at=VALUES(recorded_at),recorded_by=VALUES(recorded_by)',[$campaignId,$recipient['phone'],$recipient['name'],$recipient['name'],$recipient['source'],$recipient['fileNo'],json($recipient['patientIds']),$recipient['status'],$recipient['recordedAt'],$recipient['recordedBy']]);
+        foreach($recipients as $recipient)if($recipient['status']==='optedOut')$this->recordCampaignOptOut($recipient['phone']);
+        return $campaignId;
+    }
+
+    /** Records one recipient outcome; an opt-out also stops every future campaign for that number. */
+    private function campaignRecipientStatus(array $u,array $args):void {
+        $campaignId=id((string)($args['id']??''));
+        $campaign=$this->db->one('SELECT * FROM dc_campaigns WHERE id=?',[$campaignId]);
+        if(!$campaign||!empty($campaign['archived']))reject('الحملة غير موجودة.',404);
+        $phone=phone((string)($args['phone']??''));
+        if($phone==='')reject('رقم المستلم غير صالح.');
+        $status=(string)($args['status']??'');
+        if(!in_array($status,campaignRecipientStatuses(),true))reject('حالة المستلم غير معروفة.');
+        if(!$this->db->one('SELECT phone FROM dc_campaign_recipients WHERE campaign_id=? AND phone=?',[$campaignId,$phone]))reject('المستلم غير موجود في هذه الحملة.',404);
+        $at=now();
+        $this->db->q('UPDATE dc_campaign_recipients SET status=?,recorded_at=?,recorded_by=? WHERE campaign_id=? AND phone=?',[$status,$at,$u['id'],$campaignId,$phone]);
+        $this->db->q('UPDATE dc_campaigns SET revision=revision+1 WHERE id=?',[$campaignId]);
+        if($status==='optedOut')$this->recordCampaignOptOut($phone);
+    }
+
+    private function recordCampaignOptOut(string $phone):void {
+        $settings=$this->settings();$whatsapp=$settings['whatsappSettings']??null;
+        if(!is_array($whatsapp))return;
+        $whatsapp['campaignConsent']=$whatsapp['campaignConsent']??[];
+        $whatsapp['campaignConsent'][$phone]='declined';
+        $whatsapp['messageOptOut']=$whatsapp['messageOptOut']??[];
+        $whatsapp['messageOptOut'][$phone]=true;
+        $settings['whatsappSettings']=$whatsapp;$this->db->set('settings',$settings);
+    }
+
     public function image(?string $value,string $kind,string $owner):?string {
         if($value===null||$value==='')return null;
         if(preg_match('/^api\/index\.php\?action=file&id=([A-Za-z0-9_\-:.]{1,128})$/D',$value,$match)){if(!$this->db->one('SELECT id FROM dc_files WHERE id=? AND owner_kind=? AND owner_id=?',[$match[1],$kind,$owner]))reject('مرجع صورة لا يخص هذا السجل.');return $value;}

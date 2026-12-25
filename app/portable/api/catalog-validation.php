@@ -29,7 +29,9 @@ function validateWhatsAppSettings(mixed $value):array {
     $consent=$value['campaignConsent']??[];if(!is_array($consent)||count($consent)>20000)reject('قائمة موافقات الحملات غير صالحة.');
     foreach($consent as $mobile=>$state)if(phone((string)$mobile)!==(string)$mobile||!in_array($state,['allowed','declined'],true))reject('رقم أو حالة موافقة حملة غير صالح.');
     $sender=text($value['senderNumber']??'',60);if($sender&&!phone($sender))reject('رقم المرسل غير صالح.');
-    $out=['templates'=>$templates,'campaignConsent'=>$consent,'senderNumber'=>$sender,'apiKey'=>'','webhookUrl'=>''];
+    $optOut=$value['messageOptOut']??[];if(!is_array($optOut)||count($optOut)>20000)reject('قائمة إيقاف الرسائل غير صالحة.');
+    $stop=[];foreach($optOut as $mobile=>$flag)if($flag===true){if(phone((string)$mobile)!==(string)$mobile)reject('رقم إيقاف رسائل غير صالح.');$stop[(string)$mobile]=true;}
+    $out=['templates'=>$templates,'campaignConsent'=>$consent,'messageOptOut'=>$stop,'senderNumber'=>$sender,'apiKey'=>'','webhookUrl'=>''];
     foreach(['autoConfirmOnAppt','autoRemind24h','autoPostOpOnAttended'] as $key){if(isset($value[$key])&&$value[$key]!==false)reject('الأتمتة غير مفعلة؛ تحتاج خدمة إرسال وجدولة حقيقية.');$out[$key]=false;}
     return $out;
 }

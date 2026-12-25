@@ -65,6 +65,7 @@ try {
     if($action==='auth.reset'){$auth->reset($args);echo json(['ok'=>true]);exit;}
     if($action==='auth.remember'){$auth->remember(($args['remember']??false)===true);echo json(['ok'=>true]);exit;}
     $user=$auth->current();
+    if(str_starts_with($action,'campaign.')){require_once __DIR__.'/campaigns.php';\Clinic\ensureCampaignTables($db);}
     if(str_starts_with($action,'ai.')){require_once __DIR__.'/ai.php';echo json(['ok'=>true,'result'=>\Clinic\aiRequest($db,$config,$user,$action,$args)]);exit;}
     $operation=$input['operationId']??'';
     if(!is_string($operation)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$operation))reject('معرّف المحاولة غير صالح.');

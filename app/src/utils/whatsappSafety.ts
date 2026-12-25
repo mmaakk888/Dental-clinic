@@ -1,4 +1,4 @@
-import type { WhatsappSettings } from '../types';
+import type { CampaignType, WhatsappSettings } from '../types';
 import { cleanEgyptianPhone, extraMessageTemplates, fillMessageTemplate } from './whatsappUtils';
 
 interface MessageSafetyInput {
@@ -9,11 +9,15 @@ interface MessageSafetyInput {
   phone: string;
   campaignConsent?: Record<string, 'allowed' | 'declined'>;
   isCampaign?: boolean;
+  /** Service campaigns may carry the booked appointment's date and time. */
+  campaignType?: CampaignType;
   canViewPatientFinance?: boolean;
 }
 const templateTokens = (text: string) => Array.from(new Set(text.match(/\{[^{}]+\}/g) || []));
 const personalVariables = ['patientName', 'clinicName', 'fileNo', 'date', 'time'];
 const campaignVariables = ['patientName', 'clinicName'];
+const reminderCampaignVariables = ['patientName', 'clinicName', 'date', 'time', 'fileNo'];
+const campaignVariablesFor = (type?: CampaignType) => type === 'appointmentReminder' ? reminderCampaignVariables : campaignVariables;
 
 // Do not substitute protected values merely because a saved custom template asks for them.
 export function prepareSafeWhatsAppMessage(input: MessageSafetyInput) {
@@ -22,7 +26,7 @@ export function prepareSafeWhatsAppMessage(input: MessageSafetyInput) {
   const requestsFinance = input.templateName === 'accountBalance' || financialTokens.includes('{remainingBalance}');
   const allowFinancialValues = input.canViewPatientFinance === true && !isCampaign;
   const financeAllowed = !requestsFinance || allowFinancialValues;
-  const allowedVariables = isCampaign ? campaignVariables : [...personalVariables, ...(allowFinancialValues ? ['remainingBalance'] : [])];
+  const allowedVariables = isCampaign ? campaignVariablesFor(input.campaignType) : [...personalVariables, ...(allowFinancialValues ? ['remainingBalance'] : [])];
   const safeValues = Object.fromEntries(Object.entries(input.values).filter(([key]) => allowedVariables.includes(key)));
   const generated = fillMessageTemplate(input.rawTemplate, safeValues);
   // A protected rendered draft must not remain visible after its financial access is removed.

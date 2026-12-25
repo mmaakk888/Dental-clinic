@@ -38,6 +38,24 @@ final class Store {
             $result[]=$d;
         }return $result;
     }
+    /**
+     * Campaigns stay out of the way of older installations: before the first
+     * campaign is saved the tables do not exist yet, and the list is simply empty.
+     */
+    private function campaignRows():array {
+        try{$rows=$this->db->q('SELECT * FROM dc_campaigns WHERE archived=0 ORDER BY created_at DESC,id DESC LIMIT 100')->fetchAll();}
+        catch(\Throwable){return [];}
+        if(!$rows)return [];
+        $ids=array_column($rows,'id');$byCampaign=[];
+        try{
+            $placeholders=implode(',',array_fill(0,count($ids),'?'));
+            foreach($this->db->q('SELECT * FROM dc_campaign_recipients WHERE campaign_id IN ('.$placeholders.') ORDER BY name_order,phone',$ids)->fetchAll() as $recipient)$byCampaign[$recipient['campaign_id']][]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['file_no'],'patientIds'=>decode($recipient['patient_ids']??'[]'),'status'=>$recipient['status'],'recordedAt'=>$recipient['recorded_at'],'recordedBy'=>$recipient['recorded_by']];
+        }catch(\Throwable){}
+        $out=[];
+        foreach($rows as $row){$payload=decode($row['payload']);$payload['id']=$row['id'];$payload['name']=$row['name'];$payload['status']=$row['status'];$payload['recipients']=$byCampaign[$row['id']]??[];$out[]=$payload;}
+        return $out;
+    }
+
     public function snapshot(array $user):array {
         $settings=$this->db->get('settings',[]);$patients=$this->fullPatients();$labs=$this->rows('dc_labs');$cases=$this->rows('dc_lab_cases');$expenses=$this->rows('dc_expenses');$usages=$this->rows('dc_material_usages');$contacts=$this->rows('dc_contacts');$appointments=$this->rows('dc_appointments');
         // Stored names are historical snapshots; contact actions always use the live identity.
@@ -47,19 +65,20 @@ final class Store {
         $labNames=[];foreach($labs as $lab)$labNames[$lab['id']]=$lab['name'];foreach($cases as &$c)if(isset($labNames[$c['labId']??'']))$c['labName']=$labNames[$c['labId']];unset($c);
         foreach($cases as &$case)if(!empty($case['linkedSessionId'])){$v=$this->db->one('SELECT total_cents,historical_paid_cents FROM dc_visits WHERE id=?',[$case['linkedSessionId']]);$paid=$this->db->one('SELECT COALESCE(SUM(amount_cents),0) AS n FROM dc_receipts WHERE visit_id=?',[$case['linkedSessionId']]);if(!$v)reject('تركيبة بلا جلسة مرتبطة؛ راجع تقرير النقل.',409);$case['patientTotal']=(int)$v['total_cents']/100;$case['patientPaid']=((int)$paid['n']+(int)$v['historical_paid_cents'])/100;}unset($case);
         $users=array_map(fn($r)=> (new Auth($this->db,['app_url'=>'']))->profile($r),$this->db->q('SELECT * FROM dc_users')->fetchAll());
+        $campaigns=$this->campaignRows();
         // No supplier costs, private routing, expense ledgers, user hashes or API keys reach reception clients.
         if(!owner($user)){
             $users=[$user];$perms=$user['permissions']??[];unset($settings['prostheticRouting']);
             if(($perms['lab']??false)!==true){$labs=[];$cases=[];}elseif(($perms['labProfit']??false)!==true){foreach($labs as &$l)$l=array_intersect_key($l,array_flip(['id','name','phone','address','notes']));unset($l);foreach($cases as &$c)$c=array_intersect_key($c,array_flip(['id','labId','labName','patientId','fileNo','patientName','type','subType','units','unitLabel','date','teethIds','status','note','linkedSessionId','deliveryExpectedDate','patientTotal','patientPaid']));unset($c);}
             if(($perms['viewExpenses']??$perms['summary']??false)!==true){$expenses=[];$usages=[];}
-            if(($user['permissions']['patientView']??false)!==true){$patients=[];$contacts=[];}
+            if(($user['permissions']['patientView']??false)!==true){$patients=[];$contacts=[];$campaigns=[];}
             if(($user['permissions']['appointments']??false)!==true)$appointments=[];
             if(($user['permissions']['patientFinance']??false)!==true)foreach($cases as &$c){unset($c['patientTotal'],$c['patientPaid']);}unset($c);
             if(($user['permissions']['patientFinance']??false)!==true)foreach($patients as &$p){$p['payments']=[];foreach($p['sessions'] as &$s)$s=array_intersect_key($s,array_flip(['id','type','date','teethIds','tooth','toothLabel','toothNum','visitNotes','treatmentStage','rootCanalStatus','visitStatus','chiefComplaint','diagnosis','procedurePerformed','prescriptionNotes','doctorName','time','isWalkIn']));unset($s);}unset($p);
         }
         $settings['labs']=$labs;
         if(isset($settings['whatsappSettings'])){unset($settings['whatsappSettings']['apiKey'],$settings['whatsappSettings']['webhookUrl']);$settings['whatsappSettings']['apiKey']='';$settings['whatsappSettings']['webhookUrl']='';}
-        return ['schemaVersion'=>1,'revision'=>$this->db->get('revision',0),'user'=>$user,'users'=>$users,'domain'=>['patients'=>$patients,'contacts'=>$contacts,'appointments'=>$appointments,'labCases'=>$cases,'expenses'=>$expenses,'materialUsages'=>$usages,'nextFileNo'=>$this->nextFileNo()],'settings'=>$settings];
+        return ['schemaVersion'=>1,'revision'=>$this->db->get('revision',0),'user'=>$user,'users'=>$users,'domain'=>['patients'=>$patients,'contacts'=>$contacts,'appointments'=>$appointments,'labCases'=>$cases,'expenses'=>$expenses,'materialUsages'=>$usages,'campaigns'=>$campaigns,'nextFileNo'=>$this->nextFileNo()],'settings'=>$settings];
     }
     public function saveProfile(array $input,?string $original=null):string {
         $name=text($input['name']??'',200);if($name==='')reject('اسم المريض مطلوب.');$rawPhone=text($input['mobile']??'',60);if($rawPhone!==''&&!phone($rawPhone))reject('رقم الهاتف غير صالح.');$age=$input['age']??null;if($age!==null&&(!is_int($age)||$age<0||$age>120))reject('العمر غير صالح.');

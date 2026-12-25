@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Appointment, Patient, ClinicContact, WhatsappSettings } from '../../types';
+import { Appointment, Campaign, CampaignRecipientStatus, Patient, ClinicContact, WhatsappSettings } from '../../types';
 import { Clipboard, ContactRound, ExternalLink, FileText, ImagePlus, Info, LockKeyhole, Megaphone, MessageCircle, Plug, Save, Search, Send, X } from 'lucide-react';
 import { cleanEgyptianPhone, extraMessageTemplates, fillMessageTemplate, format12HourAr, formatArabicDate, getWhatsAppUrl } from '../../utils/whatsappUtils';
 import { getPatientFinancialSummary } from '../../utils/financials';
@@ -28,6 +28,10 @@ interface Props {
   onAuthorizeSend?: (request: WhatsAppSendAuthorization) => void;
   onOpenPatient?: (patientId: string) => void;
   onSaveWhatsappSettings: (settings: WhatsappSettings) => void | Promise<void>;
+  campaigns?: Campaign[];
+  onSaveCampaign?: (campaign: Campaign) => void | Promise<void>;
+  onRecordCampaignRecipient?: (campaignId: string, phone: string, status: CampaignRecipientStatus) => void | Promise<void>;
+  onArchiveCampaign?: (campaignId: string) => void | Promise<void>;
   appointments?: Appointment[];
   canViewPatientFinance?: boolean;
   cloudActions?: ProtectedWhatsAppActions;
@@ -68,7 +72,7 @@ const isDateValid = (value: string) => {
 const isTimeValid = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 const normalizeSearch = (value: string) => value.toLowerCase().replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit <= '٩' ? 0x0660 : 0x06f0)));
 
-export function WhatsAppManagement({ clinicName, whatsappSettings, patients, contacts, canManageContacts = false, initialSection = 'templates', onSaveContact, onDeleteContact, onOpenPatient, onAuthorizeSend, onSaveWhatsappSettings, appointments = [], canViewPatientFinance = false, cloudActions, readSettings, onDirtyChange, onContactEditorChange }: Props) {
+export function WhatsAppManagement({ clinicName, whatsappSettings, patients, contacts, campaigns = [], onSaveCampaign, onRecordCampaignRecipient, onArchiveCampaign, canManageContacts = false, initialSection = 'templates', onSaveContact, onDeleteContact, onOpenPatient, onAuthorizeSend, onSaveWhatsappSettings, appointments = [], canViewPatientFinance = false, cloudActions, readSettings, onDirtyChange, onContactEditorChange }: Props) {
   const { showToast, askConfirm } = useToastAndConfirm();
   const { saving, run } = useConfirmedAction();
   const [section, setSection] = useState<Section>(initialSection);
@@ -257,7 +261,7 @@ export function WhatsAppManagement({ clinicName, whatsappSettings, patients, con
     </div>
 
     <div hidden={section !== 'contacts'} className="wa-section-content"><ClinicContacts contacts={contacts} patients={patients} canManageContacts={canManageContacts} onSave={onSaveContact} onDelete={onDeleteContact} onOpenPatient={onOpenPatient} onOpenCampaigns={() => setSection('campaigns')} onEditorChange={handleContactEditor} /></div>
-<div hidden={section !== 'campaigns'} className="wa-section-content"><WhatsAppCampaigns patients={patients} contacts={contacts} settings={whatsappSettings} onDirtyChange={setCampaignDirty} clinicName={clinicName} onAuthorizeSend={onAuthorizeSend} cloudActions={cloudActions} readSettings={readSettings} onSave={async next => { await onSaveWhatsappSettings({ ...whatsappSettings, campaignConsent: next.campaignConsent }); setDraft(current => ({ ...current, campaignConsent: next.campaignConsent })); }} /></div>
+<div hidden={section !== 'campaigns'} className="wa-section-content"><WhatsAppCampaigns patients={patients} contacts={contacts} appointments={appointments} settings={whatsappSettings} campaigns={campaigns} canViewPatientFinance={canViewPatientFinance} onDirtyChange={setCampaignDirty} clinicName={clinicName} onAuthorizeSend={onAuthorizeSend} cloudActions={cloudActions} readSettings={readSettings} onSaveCampaign={onSaveCampaign ?? (async () => { throw new Error('حفظ الحملات غير متاح في هذا العرض.'); })} onRecordRecipient={onRecordCampaignRecipient ?? (async () => { throw new Error('تسجيل حالة المستلم غير متاح في هذا العرض.'); })} onArchiveCampaign={onArchiveCampaign} onSave={async next => { await onSaveWhatsappSettings({ ...whatsappSettings, campaignConsent: next.campaignConsent, messageOptOut: next.messageOptOut }); setDraft(current => ({ ...current, campaignConsent: next.campaignConsent, messageOptOut: next.messageOptOut })); }} /></div>
     <div hidden={section !== 'connection'} className="wa-panel wa-section-content"><div className="wa-panel-heading"><div><h3>الربط والقدرات المستقبلية</h3><p>الوضع اليدوي يعمل الآن. الخيارات الآلية تحتاج خدمة خلفية موثوقة قبل تفعيلها.</p></div><span className="wa-status-pending"><Plug size={15} /> غير متصل</span></div><div className="wa-capability-grid">{[
       { title: 'تذكيرات المواعيد', detail: 'جدولة التذكير للمرضى بعد ربط خدمة الإرسال والتحقق من الموافقات.' }, { title: 'حملات مجدولة', detail: 'إرسال منظم مع حد للرسائل وإلغاء الحملة؛ غير متاح في الوضع اليدوي.' }, { title: 'تتبع الرسائل', detail: 'حالات الإرسال والتسليم من ردود الخدمة الفعلية، لا من مجرد فتح واتساب.' }, { title: 'وسائط مرفقة', detail: 'إرسال الصور والمرفقات عبر الخدمة بعد إعداد آمن، ومراجعة المستلم.' },
     ].map(item => <article key={item.title}><LockKeyhole size={20} /><h4>{item.title}</h4><p>{item.detail}</p><span>يتطلب الربط · غير مفعّل</span></article>)}</div><p className="wa-context-note"><Info size={17} /> مفاتيح الاتصال لا تُحفظ داخل واجهة المتصفح. لا يفعّل حفظ الرسائل أي إرسال تلقائي أو اشتراك.</p><button type="button" className="wa-button wa-button-secondary wa-back-to-manual" onClick={() => setSection('individual')}><MessageCircle size={17} /> استخدام الفتح اليدوي الآن</button></div>

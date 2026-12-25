@@ -308,3 +308,25 @@
 @media (prefers-reduced-motion: reduce) {
   .wa-management *, .wa-campaign * { animation: none !important; transition: none !important; }
 }
+
+/* Saved campaigns, dashboard and the manual send queue. */
+.wa-campaign-list { display: flex; flex-direction: column; gap: 14px; }
+.wa-campaign-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wa-campaign-card { border: 1px solid var(--wa-border, #e2e8f0); border-radius: 16px; padding: 14px; background: var(--wa-surface, #fff); display: flex; flex-direction: column; gap: 10px; }
+.wa-campaign-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wa-campaign-card header strong { display: block; font-size: 15px; }
+.wa-campaign-card header small { color: #64748b; font-size: 12px; }
+.wa-campaign-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: #475569; }
+.wa-campaign-stats b { font-size: 14px; color: #0f172a; }
+.wa-campaign-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.wa-status-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 9px; font-size: 11px; background: #eef2ff; color: #3730a3; font-weight: 600; }
+.wa-run-row { align-items: flex-start; }
+.wa-run-row.is-sent .wa-status-chip { background: #dcfce7; color: #166534; }
+.wa-run-row.is-skipped .wa-status-chip, .wa-run-row.is-failed .wa-status-chip { background: #fef3c7; color: #92400e; }
+.wa-run-row.is-optedOut .wa-status-chip { background: #fee2e2; color: #991b1b; }
+.wa-run-row.is-replied .wa-status-chip { background: #e0f2fe; color: #075985; }
+.wa-run-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.wa-status-action { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px; padding: 7px 10px; font-size: 12px; min-height: 38px; }
+.wa-status-action.is-sent { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.wa-status-action.is-optedOut { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+@media (max-width: 640px) { .wa-campaign-cards { grid-template-columns: 1fr; } .wa-run-actions { justify-content: flex-start; } }

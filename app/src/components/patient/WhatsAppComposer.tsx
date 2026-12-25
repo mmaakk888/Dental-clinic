@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Appointment, Patient, WhatsappSettings } from '../../types';
+import { Appointment, CampaignType, Patient, WhatsappSettings } from '../../types';
 import { cleanEgyptianPhone, extraMessageTemplates, format12HourAr, formatArabicDate, getWhatsAppUrl } from '../../utils/whatsappUtils';
 import { getPatientFinancialSummary } from '../../utils/financials';
 import { getWhatsAppDraftTemplate, prepareFreshWhatsAppAction, prepareSafeWhatsAppMessage, whatsAppComposerContextKey, type WhatsAppSendAuthorization, type ProtectedWhatsAppActions } from '../../utils/whatsappSafety';
@@ -21,10 +21,13 @@ interface CommonProps {
   cloudActions?: ProtectedWhatsAppActions;
 }
 interface CampaignDraft {
-  template: 'greeting' | 'offer';
+  template: string;
+  type?: CampaignType;
   message: string;
   link: string;
   attachment: File | null;
+  /** The recipient's next booked appointment, used by reminder campaigns. */
+  appointment?: { date: string; time: string } | null;
   onOpened: () => void;
 }
 type Props = CommonProps & ({
@@ -77,25 +80,26 @@ function WhatsAppComposerBody(props: Props) {
   const activeTime = selected?.time || (appointmentId === 'manual' ? time : '');
   const raw = getWhatsAppDraftTemplate(template, settings, campaign?.message);
   const values: Record<string, string> = { patientName: recipient.name, clinicName };
+  if (campaign?.appointment) { values.date = formatArabicDate(campaign.appointment.date); values.time = format12HourAr(campaign.appointment.time); }
   if (patient) values.fileNo = patient.id;
   if (isValidAppointmentDate(activeDate)) values.date = formatArabicDate(activeDate);
   if (appointmentTimeMinutes(activeTime) !== null) values.time = format12HourAr(activeTime);
   if (canViewPatientFinance && patient) values.remainingBalance = getPatientFinancialSummary(patient).totalRemaining.toLocaleString('ar-EG');
   const safety = prepareSafeWhatsAppMessage({ templateName: template, rawTemplate: raw, editedText: edited, values, phone: recipient.mobile,
-    canViewPatientFinance, isCampaign: Boolean(campaign), campaignConsent: settings.campaignConsent });
+    canViewPatientFinance, isCampaign: Boolean(campaign), campaignType: campaign?.type, campaignConsent: settings.campaignConsent });
   const message = safety.message;
   const text = message + (link.trim() ? `\n${link.trim()}` : '');
   const phone = cleanEgyptianPhone(recipient.mobile);
   const validPhone = /^[1-9]\d{7,14}$/.test(phone);
-  const needsDate = !campaign && (['reminderTomorrow', 'newAppt', 'rootCanal'].includes(template) || /\{(?:date|time)\}/.test(raw));
-  const missingDate = needsDate && (!isValidAppointmentDate(activeDate) || appointmentTimeMinutes(activeTime) === null);
+  const needsDate = campaign ? template === 'reminderTomorrow' : (['reminderTomorrow', 'newAppt', 'rootCanal'].includes(template) || /\{(?:date|time)\}/.test(raw));
+  const missingDate = needsDate && (campaign ? !campaign.appointment : (!isValidAppointmentDate(activeDate) || appointmentTimeMinutes(activeTime) === null));
   const unfinished = safety.unfinished || /\[[^\]]+\]|\{[^{}]+\}/.test(text);
   let validLink = !link.trim();
   try { const url = new URL(link.trim()); validLink = ['https:', 'http:'].includes(url.protocol) && Boolean(url.hostname) && !/\s/.test(link.trim()); } catch { /* Optional blank links remain valid. */ }
   const ready = validPhone && !missingDate && !unfinished && validLink && !!message.trim() && safety.financeAllowed && safety.consentAllowed && !safety.unsupportedVariables.length;
   const authorizeAction = () => { const input = {
     templateName: template, rawTemplate: raw, editedText: edited, values, phone: recipient.mobile,
-    canViewPatientFinance, isCampaign: Boolean(campaign), link, appointmentReady: !missingDate,
+    canViewPatientFinance, isCampaign: Boolean(campaign), campaignType: campaign?.type, link, appointmentReady: !missingDate,
   }; return props.cloudActions ? authorizeProtected({ ...input, patientFileNo: patient?.id ?? null })
     : prepareFreshWhatsAppAction(input, props.readSettings ?? (() => { throw Error('تعذر قراءة أحدث إعدادات واتساب.'); }), props.onAuthorizeSend); };
   return <div className="clinic-modal-overlay fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3" dir="rtl">

@@ -6,12 +6,12 @@ require_once __DIR__.'/version.php';
 /** A bounded, authenticated full logical backup. Connection credentials and live
  * authentication tokens are deliberately NOT portable. All SQL identifiers are fixed. */
 final class FullBackup {
-    public const TABLES=['dc_meta','dc_users','dc_patients','dc_visits','dc_receipts','dc_contacts','dc_appointments','dc_labs','dc_lab_cases','dc_lab_payments','dc_lab_allocations','dc_expenses','dc_expense_items','dc_expense_payments','dc_material_usages','dc_files','dc_operations','dc_audit','dc_import_sources'];
+    public const TABLES=['dc_meta','dc_users','dc_patients','dc_visits','dc_receipts','dc_contacts','dc_appointments','dc_labs','dc_lab_cases','dc_lab_payments','dc_lab_allocations','dc_expenses','dc_expense_items','dc_expense_payments','dc_material_usages','dc_files','dc_operations','dc_audit','dc_import_sources','dc_campaigns','dc_campaign_recipients'];
     public const VOLATILE=['dc_sessions','dc_password_resets','dc_login_limits'];
     private const MAGIC="CLINIC-BACKUP-1\n";
     public function __construct(public DB $db,public array $config){}
     public function limit():int{return min(67108864,max(1048576,(int)($this->config['backup']['max_plain_bytes']??16777216)),max(1048576,intdiv(self::iniBytes(ini_get('memory_limit')),8)));}
-    public function schema():array{$out=[];foreach(self::TABLES as $t)$out[$t]=array_column($this->db->q('SHOW COLUMNS FROM `'.$t.'`')->fetchAll(),'Field');return $out;}
+    public function schema():array{require_once __DIR__.'/campaigns.php';ensureCampaignTables($this->db);$out=[];foreach(self::TABLES as $t)$out[$t]=array_column($this->db->q('SHOW COLUMNS FROM `'.$t.'`')->fetchAll(),'Field');return $out;}
     public function policy():array{return $this->db->get('backup_policy',['recipient'=>'','weeklyRequested'=>false,'publicKey'=>'']);}
     public function state():array{return $this->db->get('backup_state',[]);}
     public function updateState(array $patch):void{$this->db->pdo->beginTransaction();try{$this->db->lock();$this->db->set('backup_state',array_merge($this->state(),$patch));$this->db->pdo->commit();}catch(\Throwable $e){if($this->db->pdo->inTransaction())$this->db->pdo->rollBack();throw $e;}}
@@ -82,7 +82,7 @@ final class FullBackup {
         if($this->totals($v['data'])!==$m['totals'])reject('ملخص الأرصدة لا يطابق السجلات.');
     }
     public function totals(array $data):array{$sum=fn($t,$c)=>array_sum(array_map(fn($r)=>(int)$r[$c],$data[$t]??[]));return ['visitsCents'=>$sum('dc_visits','total_cents'),'receiptsCents'=>$sum('dc_receipts','amount_cents'),'historicalPaidCents'=>$sum('dc_visits','historical_paid_cents'),'labCostsCents'=>$sum('dc_lab_cases','total_cost_cents'),'labPaidCents'=>$sum('dc_lab_payments','amount_cents'),'expensesCents'=>$sum('dc_expenses','total_cents'),'expensePaidCents'=>$sum('dc_expenses','paid_cents'),'inventoryCostCents'=>$sum('dc_material_usages','cost_cents')];}
-    public function counts():array{$out=[];foreach(self::TABLES as $t)$out[$t]=(int)$this->db->one('SELECT COUNT(*) AS n FROM `'.$t.'`')['n'];return $out;}
+    public function counts():array{require_once __DIR__.'/campaigns.php';ensureCampaignTables($this->db);$out=[];foreach(self::TABLES as $t)$out[$t]=(int)$this->db->one('SELECT COUNT(*) AS n FROM `'.$t.'`')['n'];return $out;}
     public function preview(array $bundle,string $sha,string $user):array{$claims=['sha'=>$sha,'revision'=>(int)$this->db->get('revision',0),'user'=>$user,'target'=>$this->fingerprint(),'expires'=>time()+600];$encoded=base64_encode(json($claims));return ['manifest'=>$bundle['manifest'],'currentCounts'=>$this->counts(),'targetDatabase'=>$this->config['database']['name'],'token'=>$encoded.'.'.hash_hmac('sha256',$encoded,$this->config['app_key'])];}
     public function restore(array $bundle,string $sha,string $user,string $token,string $confirmation):void{
         if($confirmation!=='استبدال البيانات')reject('اكتب عبارة التأكيد حرفيًا.');$parts=explode('.',$token);if(count($parts)!==2||!hash_equals(hash_hmac('sha256',$parts[0],$this->config['app_key']),$parts[1]))reject('أعد معاينة النسخة قبل الاستعادة.');$claims=decode(base64_decode($parts[0],true)?:'{}');if(($claims['expires']??0)<time()||($claims['user']??'')!==$user||($claims['sha']??'')!==$sha||($claims['target']??'')!==$this->fingerprint())reject('انتهت المعاينة أو تغير ملفها/وجهتها؛ أعد المعاينة.',409);

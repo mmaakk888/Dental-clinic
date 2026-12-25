@@ -37,7 +37,7 @@ const order = (changes: Partial<ProstheticOrderInput> = {}): ProstheticOrderInpu
   units: 3, teethIds: ['ur1', 'ur2', 'ur3'], date: '2026-10-10', expectedUnitPrice: 1500, examinationFee: 0, paid: 0, ...changes,
 });
 const domainKeys: Record<keyof ClinicDomainData, string> = { patients: 'dental_patients_v2', contacts: 'dental_contacts',
-  appointments: 'dental_appointments_v2', labCases: 'dental_lab_cases_v2', expenses: 'dental_expenses_v2', materialUsages: 'dental_material_usages_v1' };
+  appointments: 'dental_appointments_v2', labCases: 'dental_lab_cases_v2', expenses: 'dental_expenses_v2', materialUsages: 'dental_material_usages_v1', campaigns: 'dental_campaigns_v1' };
 
 async function withHarness(run: (h: ReturnType<typeof harness>) => Promise<void>) {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

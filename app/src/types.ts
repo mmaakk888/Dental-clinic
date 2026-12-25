@@ -147,8 +147,40 @@ export interface ClinicContact {
   createdAt: string;
 }
 
+export type CampaignType = 'followUp' | 'recall' | 'offer' | 'appointmentReminder' | 'announcement';
+export type CampaignRecipientStatus = 'pending' | 'sent' | 'skipped' | 'replied' | 'failed' | 'optedOut';
+
+/** One person on a campaign list, with the outcome the user recorded by hand. */
+export interface CampaignRecipientRecord {
+  phone: string;
+  name: string;
+  source: 'patient' | 'contact';
+  fileNo?: string;
+  patientIds: string[];
+  status: CampaignRecipientStatus;
+  recordedAt?: string;
+  recordedBy?: string;
+}
+
+/** A saved campaign: the message, who it targets, and each recipient's recorded state. */
+export interface Campaign {
+  id: string;
+  name: string;
+  type: CampaignType;
+  message: string;
+  link?: string;
+  createdAt: string;
+  createdBy: string;
+  status: 'draft' | 'active' | 'completed';
+  audience: { notVisitedMonths?: number | null; serviceType?: string | null };
+  recipients: CampaignRecipientRecord[];
+  archived?: boolean;
+}
+
 export interface WhatsappSettings {
   campaignConsent?: Record<string, 'allowed' | 'declined'>;
+  /** Numbers that asked to stop every message, service messages included. */
+  messageOptOut?: Record<string, true>;
   apiKey: string;
   webhookUrl: string;
   senderNumber: string;

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
-import { ActiveView, NavigationOrigin, LabService, Patient, ClinicContact, Appointment, AppointmentStatus, Lab, LabCase, ThemeSettings, UILabels, User, DeviceMode, Session, MaterialUsage } from './types';
+import { ActiveView, NavigationOrigin, LabService, Patient, ClinicContact, Appointment, AppointmentStatus, Lab, LabCase, ThemeSettings, UILabels, User, DeviceMode, Session, MaterialUsage, Campaign, CampaignRecipientStatus } from './types';
 import { Storage as BrowserStorage, STORAGE_FAILURE_EVENT, CLINIC_CONTENT_STORAGE_KEYS, SERVICE_CATALOG_STORAGE_KEYS, DRUG_CATALOG_STORAGE_KEY, LABS_STORAGE_KEY, CLINIC_DOMAIN_STORAGE_KEYS, WHATSAPP_SETTINGS_STORAGE_KEY, PRIVACY_MODE_STORAGE_KEY, PROSTHETIC_ROUTING_STORAGE_KEY } from './utils/storage';
 import type {PortableRuntime} from './portable/runtime';
 import type { ClinicIdentitySettings, ClinicDomainData } from './utils/storage';
+import { upsertCampaign, setCampaignRecipientStatus, archiveCampaign } from './utils/campaigns';
 import { withClinicWriteLock } from './utils/clinicWriteLock';
 import { addWalkInRecord, savePatientRecord, savePatientAppointment, deletePatientRecord, addPatientReceipt, importPatientRecords, canonicalFileNumber } from './utils/clinicMutations';
 import { saveClinicContact, deleteClinicContact } from './utils/clinicContacts';
@@ -193,6 +194,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
     saveLastRoute({ view: activeView, patientId: selectedPatientId });
   }, [activeView, selectedPatientId, currentUser]);
   const [contacts, setContacts] = useState<ClinicContact[]>(() => Storage.getContacts());
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const filePatients=useMemo(()=>patients.filter(hasPatientFile),[patients]);
   const [appointments, setAppointments] = useState<Appointment[]>(() => Storage.getAppointments());
   const [labs, setLabs] = useState<Lab[]>(() => Storage.getLabsFresh());
@@ -239,6 +241,7 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
   const publishDomain = useCallback((data: ClinicDomainData) => {
     setPatients(data.patients); setAppointments(data.appointments); setLabCases(data.labCases);
     setExpenses(data.expenses); setMaterialUsages(data.materialUsages); setContacts(data.contacts);
+    setCampaigns(data.campaigns ?? []);
   }, []);
 
   useEffect(() => {
@@ -1143,6 +1146,27 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
     setWhatsappSettings(settings);
   });
 
+  const handleSaveCampaign = (value: Campaign) => withClinicWriteLock(() => {
+    if (runtime) return runtime.action('campaign.save', { value });
+    return commitDomain(['view_patients', 'access_control_panel'], data => ({
+      ...data, campaigns: upsertCampaign(data.campaigns ?? [], value, currentUser?.id ?? '')
+    }));
+  });
+
+  const handleCampaignRecipientStatus = (campaignId: string, phone: string, status: CampaignRecipientStatus) => withClinicWriteLock(() => {
+    if (runtime) return runtime.action('campaign.recipient', { id: campaignId, phone, status });
+    return commitDomain(['view_patients', 'access_control_panel'], data => ({
+      ...data, campaigns: setCampaignRecipientStatus(data.campaigns ?? [], campaignId, phone, status, currentUser?.id ?? '')
+    }));
+  });
+
+  const handleArchiveCampaign = (campaignId: string) => withClinicWriteLock(() => {
+    if (runtime) return runtime.action('campaign.archive', { id: campaignId });
+    return commitDomain(['view_patients', 'access_control_panel'], data => ({
+      ...data, campaigns: archiveCampaign(data.campaigns ?? [], campaignId)
+    }));
+  });
+
   const handleSaveContact = (contact: ClinicContact, original?: ClinicContact) => runtime ? runtime.action('contacts.save', {value: contact, ...(original ? {original} : {})}) :
     commitDomain(['view_patients', 'edit_patient'], data => ({ ...data, contacts: saveClinicContact(data.contacts, contact, original) }));
 
@@ -1421,6 +1445,10 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 prescriptionHeader={runtime?.prescriptionHeader()}
                 prescriptionTemplate={runtime?.prescriptionTemplate()}
                 onAuthorizeWhatsappSend={authorizeWhatsappSend}
+                campaigns={campaigns}
+                onSaveCampaign={handleSaveCampaign}
+                onRecordCampaignRecipient={handleCampaignRecipientStatus}
+                onArchiveCampaign={handleArchiveCampaign}
                 readWhatsappSettings={Storage.getWhatsappSettingsFresh}
                 drugCatalog={drugCatalog}
                 isPrivacyMode={isPrivacyMode || !canPerformAction(currentUser, 'view_patient_finance')}
@@ -1581,6 +1609,10 @@ export function AppContent({runtime}: {runtime?: PortableRuntime} = {}) {
                 canManageLabPrices={canPerformAction(currentUser, 'manage_prices') && canPerformAction(currentUser, 'view_lab_costs') && !isPrivacyMode}
                 onSaveWhatsappSettings={handleSaveWhatsappSettings}
                 onAuthorizeWhatsappSend={authorizeWhatsappSend}
+                campaigns={campaigns}
+                onSaveCampaign={handleSaveCampaign}
+                onRecordCampaignRecipient={handleCampaignRecipientStatus}
+                onArchiveCampaign={handleArchiveCampaign}
                 readWhatsappSettings={Storage.getWhatsappSettingsFresh}
                 onSaveContact={handleSaveContact}
                 onDeleteContact={handleDeleteContact}
