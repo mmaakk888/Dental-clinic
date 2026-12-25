@@ -31,9 +31,11 @@ function ensureCampaignTables(DB $db): void {
         status VARCHAR(16) NOT NULL DEFAULT 'pending',
         recorded_at VARCHAR(30) NULL,
         recorded_by VARCHAR(64) NULL,
+        image_ref VARCHAR(191) NULL,
         PRIMARY KEY (campaign_id, phone),
         INDEX idx_campaign_recipient_status (campaign_id, status)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    try { $db->q('ALTER TABLE dc_campaign_recipients ADD COLUMN image_ref VARCHAR(191) NULL'); } catch (\Throwable $e) { /* column already present */ }
     $done = true;
 }
 
@@ -59,6 +61,15 @@ function validateCampaignValue(mixed $value): array {
     $months = $audience['notVisitedMonths'] ?? null;
     if ($months !== null && !in_array($months, [3, 6, 12], true)) reject('مدة الغياب غير مدعومة.');
     $serviceType = text($audience['serviceType'] ?? '', 191);
+    $image = $value['image'] ?? null;
+    if ($image !== null && $image !== '') {
+        if (!is_string($image) || !preg_match('#^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$#D', $image, $m)) reject('صورة الحملة يجب أن تكون PNG أو JPEG أو WebP.');
+        $bytes = base64_decode($m[2], true);
+        if ($bytes === false || strlen($bytes) > 2097152) reject('صورة الحملة أكبر من ٢ ميجابايت.');
+        $image = $bytes === false ? '' : $m[1] . ':' . base64_encode($bytes);
+    } elseif (is_string($image)) { $image = ''; }
+    $imageUrl = trim((string)($value['imageUrl'] ?? ''));
+    if ($imageUrl !== '' && !preg_match('/^api\/index\.php\?action=file&id=([A-Za-z0-9_\-:.]+)$/D', $imageUrl)) reject('مرجع صورة الحملة غير صالح.');
     $recipients = $value['recipients'] ?? [];
     if (!is_array($recipients) || count($recipients) > 2000) reject('قائمة مستلمي الحملة غير صالحة أو أكبر من الحد.');
     $out = [];
@@ -82,6 +93,6 @@ function validateCampaignValue(mixed $value): array {
             'status' => $recipientStatus,
         ];
     }
-    return ['name' => $name, 'type' => $type, 'message' => $message, 'link' => $link, 'status' => $status,
+    return ['name' => $name, 'type' => $type, 'message' => $message, 'link' => $link, 'status' => $status, 'image' => $image, 'imageUrl' => $imageUrl,
         'audience' => ['notVisitedMonths' => $months, 'serviceType' => $serviceType], 'recipients' => $out];
 }

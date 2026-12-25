@@ -160,6 +160,8 @@ export interface CampaignRecipientRecord {
   status: CampaignRecipientStatus;
   recordedAt?: string;
   recordedBy?: string;
+  /** The campaign image that was shared with this recipient, when there was one. */
+  imageRef?: string | null;
 }
 
 /** A saved campaign: the message, who it targets, and each recipient's recorded state. */
@@ -169,6 +171,10 @@ export interface Campaign {
   type: CampaignType;
   message: string;
   link?: string;
+  /** Reference to the stored campaign image, if any. */
+  imageUrl?: string;
+  /** Write-only: a new image as a data URL. The server stores it and returns imageUrl. */
+  image?: string;
   createdAt: string;
   createdBy: string;
   status: 'draft' | 'active' | 'completed';

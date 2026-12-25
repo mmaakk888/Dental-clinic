@@ -49,7 +49,7 @@ final class Store {
         $ids=array_column($rows,'id');$byCampaign=[];
         try{
             $placeholders=implode(',',array_fill(0,count($ids),'?'));
-            foreach($this->db->q('SELECT * FROM dc_campaign_recipients WHERE campaign_id IN ('.$placeholders.') ORDER BY name_order,phone',$ids)->fetchAll() as $recipient)$byCampaign[$recipient['campaign_id']][]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['file_no'],'patientIds'=>decode($recipient['patient_ids']??'[]'),'status'=>$recipient['status'],'recordedAt'=>$recipient['recorded_at'],'recordedBy'=>$recipient['recorded_by']];
+            foreach($this->db->q('SELECT * FROM dc_campaign_recipients WHERE campaign_id IN ('.$placeholders.') ORDER BY name_order,phone',$ids)->fetchAll() as $recipient)$byCampaign[$recipient['campaign_id']][]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['file_no'],'patientIds'=>decode($recipient['patient_ids']??'[]'),'status'=>$recipient['status'],'recordedAt'=>$recipient['recorded_at'],'recordedBy'=>$recipient['recorded_by'],'imageRef'=>$recipient['image_ref']??null];
         }catch(\Throwable){}
         $out=[];
         foreach($rows as $row){$payload=decode($row['payload']);$payload['id']=$row['id'];$payload['name']=$row['name'];$payload['status']=$row['status'];$payload['recipients']=$byCampaign[$row['id']]??[];$out[]=$payload;}

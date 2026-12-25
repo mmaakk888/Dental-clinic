@@ -330,3 +330,10 @@
 .wa-status-action.is-sent { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
 .wa-status-action.is-optedOut { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
 @media (max-width: 640px) { .wa-campaign-cards { grid-template-columns: 1fr; } .wa-run-actions { justify-content: flex-start; } }
+.wa-campaign-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid #e2e8f0; }
+.wa-campaign-image-reuse { display: flex; flex-direction: column; gap: 8px; }
+.wa-campaign-image-reuse > span { font-size: 13px; color: #475569; font-weight: 600; }
+.wa-campaign-image-reuse > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.wa-campaign-image-reuse button { padding: 0; border: 2px solid transparent; border-radius: 12px; background: none; line-height: 0; }
+.wa-campaign-image-reuse button:focus-visible { border-color: #4f46e5; }
+.wa-campaign-image-reuse img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0; }

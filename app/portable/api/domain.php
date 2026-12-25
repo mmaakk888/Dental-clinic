@@ -212,14 +212,21 @@ final class Domain {
             if($status==='pending'&&isset($stored[$recipient['phone']])&&$stored[$recipient['phone']]['status']!=='pending'){
                 $status=$stored[$recipient['phone']]['status'];$recordedAt=$stored[$recipient['phone']]['recorded_at'];$recordedBy=$stored[$recipient['phone']]['recorded_by'];
             }elseif($status!=='pending'){$recordedAt=now();$recordedBy=$u['id'];}
-            $recipients[]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['fileNo'],'patientIds'=>$recipient['patientIds'],'status'=>$status,'recordedAt'=>$recordedAt,'recordedBy'=>$recordedBy];
+            $recipients[]=['phone'=>$recipient['phone'],'name'=>$recipient['name'],'source'=>$recipient['source'],'fileNo'=>$recipient['fileNo'],'patientIds'=>$recipient['patientIds'],'status'=>$status,'recordedAt'=>$recordedAt,'recordedBy'=>$recordedBy,'imageRef'=>$status==='pending'?null:($imageUrl?:null)];
         }
-        $payload=['id'=>$campaignId,'name'=>$clean['name'],'type'=>$clean['type'],'message'=>$clean['message'],'link'=>$clean['link'],'createdAt'=>$createdAt,'createdBy'=>$createdBy,'status'=>$clean['status'],'audience'=>$clean['audience']];
+        $previousImage=$prior['imageUrl']??'';
+        $imageUrl=$clean['imageUrl'];
+        if(is_string($clean['image'])&&$clean['image']!==''){
+            [$mime,$b64]=explode(':',$clean['image'],2);
+            $imageUrl=$this->campaignImage($campaignId,$mime,$b64);
+            if($previousImage!==''&&$previousImage!==$imageUrl)$this->dropCampaignImage($previousImage);
+        }
+        $payload=['id'=>$campaignId,'name'=>$clean['name'],'type'=>$clean['type'],'message'=>$clean['message'],'link'=>$clean['link'],'imageUrl'=>$imageUrl,'createdAt'=>$createdAt,'createdBy'=>$createdBy,'status'=>$clean['status'],'audience'=>$clean['audience']];
         if($existing)$this->db->q('UPDATE dc_campaigns SET name=?,status=?,payload=?,revision=revision+1 WHERE id=?',[$clean['name'],$clean['status'],json($payload),$campaignId]);
         else $this->db->q('INSERT INTO dc_campaigns(id,name,status,created_at,payload) VALUES (?,?,?,?,?)',[$campaignId,$clean['name'],$clean['status'],$createdAt,json($payload)]);
         $keep=array_column($recipients,'phone');
         foreach($stored as $phone=>$row)if(!in_array($phone,$keep,true))$this->db->q('DELETE FROM dc_campaign_recipients WHERE campaign_id=? AND phone=?',[$campaignId,$phone]);
-        foreach($recipients as $recipient)$this->db->q('INSERT INTO dc_campaign_recipients(campaign_id,phone,name,name_order,source,file_no,patient_ids,status,recorded_at,recorded_by) VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name),name_order=VALUES(name_order),source=VALUES(source),file_no=VALUES(file_no),patient_ids=VALUES(patient_ids),status=VALUES(status),recorded_at=VALUES(recorded_at),recorded_by=VALUES(recorded_by)',[$campaignId,$recipient['phone'],$recipient['name'],$recipient['name'],$recipient['source'],$recipient['fileNo'],json($recipient['patientIds']),$recipient['status'],$recipient['recordedAt'],$recipient['recordedBy']]);
+        foreach($recipients as $recipient)$this->db->q('INSERT INTO dc_campaign_recipients(campaign_id,phone,name,name_order,source,file_no,patient_ids,status,recorded_at,recorded_by,image_ref) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name),name_order=VALUES(name_order),source=VALUES(source),file_no=VALUES(file_no),patient_ids=VALUES(patient_ids),status=VALUES(status),recorded_at=VALUES(recorded_at),recorded_by=VALUES(recorded_by),image_ref=VALUES(image_ref)',[$campaignId,$recipient['phone'],$recipient['name'],$recipient['name'],$recipient['source'],$recipient['fileNo'],json($recipient['patientIds']),$recipient['status'],$recipient['recordedAt'],$recipient['recordedBy'],$recipient['imageRef']]);
         foreach($recipients as $recipient)if($recipient['status']==='optedOut')$this->recordCampaignOptOut($recipient['phone']);
         return $campaignId;
     }
@@ -235,7 +242,8 @@ final class Domain {
         if(!in_array($status,campaignRecipientStatuses(),true))reject('حالة المستلم غير معروفة.');
         if(!$this->db->one('SELECT phone FROM dc_campaign_recipients WHERE campaign_id=? AND phone=?',[$campaignId,$phone]))reject('المستلم غير موجود في هذه الحملة.',404);
         $at=now();
-        $this->db->q('UPDATE dc_campaign_recipients SET status=?,recorded_at=?,recorded_by=? WHERE campaign_id=? AND phone=?',[$status,$at,$u['id'],$campaignId,$phone]);
+        $campaignImage=(decode($campaign['payload'])['imageUrl']??'');
+        $this->db->q('UPDATE dc_campaign_recipients SET status=?,recorded_at=?,recorded_by=?,image_ref=? WHERE campaign_id=? AND phone=?',[$status,$at,$u['id'],$status==='pending'?null:($campaignImage?:null),$campaignId,$phone]);
         $this->db->q('UPDATE dc_campaigns SET revision=revision+1 WHERE id=?',[$campaignId]);
         if($status==='optedOut')$this->recordCampaignOptOut($phone);
     }
@@ -248,6 +256,21 @@ final class Domain {
         $whatsapp['messageOptOut']=$whatsapp['messageOptOut']??[];
         $whatsapp['messageOptOut'][$phone]=true;
         $settings['whatsappSettings']=$whatsapp;$this->db->set('settings',$settings);
+    }
+
+    /** Stores one campaign image (max 2 MB, same limit as the logo) and returns its reference. */
+    private function campaignImage(string $campaignId,string $mime,string $base64):string {
+        $bytes=base64_decode($base64,true);
+        if($bytes===false||strlen($bytes)>2097152)reject('صورة الحملة أكبر من ٢ ميجابايت.');
+        $info=@getimagesizefromstring($bytes);
+        if(!$info||!in_array($info['mime'],['image/png','image/jpeg','image/webp'],true)||$info['mime']!=='image/'.$mime||$info[0]*$info[1]>16000000)reject('ملف صورة الحملة غير صالح.');
+        $key=uuid();
+        $this->db->q('INSERT INTO dc_files(id,owner_kind,owner_id,mime,byte_length,sha256,content) VALUES (?,?,?,?,?,?,?)',[$key,'campaign',$campaignId,$info['mime'],strlen($bytes),hash('sha256',$bytes),$bytes]);
+        return 'api/index.php?action=file&id='.$key;
+    }
+    private function dropCampaignImage(string $reference):void {
+        if(!preg_match('/^api\/index\.php\?action=file&id=([A-Za-z0-9_\-:.]+)$/D',$reference,$match))return;
+        $this->db->q("DELETE FROM dc_files WHERE id=? AND owner_kind='campaign'",[$match[1]]);
     }
 
     public function image(?string $value,string $kind,string $owner):?string {

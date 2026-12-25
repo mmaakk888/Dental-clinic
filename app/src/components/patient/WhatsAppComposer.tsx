@@ -26,6 +26,8 @@ interface CampaignDraft {
   message: string;
   link: string;
   attachment: File | null;
+  /** A stored campaign image, fetched so the share sheet can carry it. */
+  imageUrl?: string;
   /** The recipient's next booked appointment, used by reminder campaigns. */
   appointment?: { date: string; time: string } | null;
   onOpened: () => void;
@@ -63,6 +65,15 @@ function WhatsAppComposerBody(props: Props) {
   const [edited, setEdited] = useState<string | null>(null);
   const [link, setLink] = useState(campaign?.link ?? '');
   const [attachment, setAttachment] = useState<File | null>(campaign?.attachment ?? null);
+  useEffect(() => {
+    if (!campaign?.imageUrl || campaign.attachment) return;
+    let live = true;
+    void fetch(campaign.imageUrl, { credentials: 'include' })
+      .then(response => response.ok ? response.blob() : Promise.reject(new Error('image')))
+      .then(blob => { if (live && blob.size && blob.size <= 2 * 1024 * 1024) setAttachment(new File([blob], 'campaign-image', { type: blob.type || 'image/jpeg' })); })
+      .catch(() => { if (live) setNotice('تعذّر تحميل صورة الحملة. استخدم زر تحميل الصورة ثم أرفقها يدويًا.'); });
+    return () => { live = false; };
+  }, [campaign?.imageUrl, campaign?.attachment]);
   const [notice, setNotice] = useState('');
   const authorizeProtected = useProtectedWhatsAppAction(props.cloudActions, setNotice);
   const [sharing, setSharing] = useState(false);
@@ -146,6 +157,8 @@ function WhatsAppComposerBody(props: Props) {
             setNotice('طُلب فتح واتساب؛ راجع المستلم والإرسال داخله. هذا ليس تأكيد إرسال أو تسليم.');
           } catch (error) { setNotice(error instanceof Error ? error.message : 'تعذّر فتح واتساب. راجع البيانات وحاول مرة أخرى.'); }
         }}>فتح الرسالة في واتساب</button>
+        {campaign && attachment && <a href={campaign.imageUrl || URL.createObjectURL(attachment)} download="campaign-image" className="rounded-xl bg-slate-100 px-4 py-3 text-center">تحميل الصورة</a>}
+        {campaign && <button type="button" className="rounded-xl bg-slate-100 px-4 py-3" onClick={async () => { try { await navigator.clipboard.writeText(text); setNotice('نُسخ نص الحملة. ألصقه في واتساب إن لم يفتح الرابط النص تلقائيًا.'); } catch { setNotice('تعذّر النسخ من هذا المتصفح.'); } }}>نسخ النص</button>}
         {attachment && <button type="button" disabled={!ready || sharing} className="rounded-xl bg-slate-100 px-4 py-3 disabled:opacity-40" onClick={async () => {
           if (sharingRef.current || !attachment) return;
           if (!navigator.canShare?.({ files: [attachment] })) { setNotice('مشاركة الصور غير متاحة في هذا المتصفح. افتح الرسالة وأرفق الصورة من واتساب يدوياً.'); return; }

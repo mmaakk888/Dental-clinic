@@ -34,7 +34,7 @@ try {
         }
         $user=$auth->current();
         if($action==='file'){
-            $f=$db->one('SELECT * FROM dc_files WHERE id=?',[\Clinic\id($_GET['id']??'')]);if(!$f)reject('الصورة غير موجودة.',404);if($f['owner_kind']!=='logo')permit($user,'expense.save');
+            $f=$db->one('SELECT * FROM dc_files WHERE id=?',[\Clinic\id($_GET['id']??'')]);if(!$f)reject('الصورة غير موجودة.',404);if($f['owner_kind']==='campaign')permit($user,'patients.read');elseif($f['owner_kind']!=='logo')permit($user,'expense.save');
             header('Content-Type: '.$f['mime']);header('Content-Length: '.$f['byte_length']);header('Content-Disposition: inline; filename="clinic-image"');echo $f['content'];exit;
         }
         if($action==='backup'){permit($user,'backup');$db->pdo->beginTransaction();$db->lock();$backup=$store->backup($auth->current());$db->pdo->commit();echo json(['ok'=>true,'backup'=>$backup]);exit;}

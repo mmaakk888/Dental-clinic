@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ExternalLink, Filter, Info, Link, Plus, Search, Send, Users, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ExternalLink, Filter, ImagePlus, Info, Link, Plus, Search, Send, Users, X } from 'lucide-react';
 import { Appointment, Campaign, CampaignRecipientStatus, CampaignType, ClinicContact, Patient, WhatsappSettings } from '../../types';
 import { extraMessageTemplates } from '../../utils/whatsappUtils';
 import { matchesCampaignRecipient } from '../../utils/campaigns';
@@ -56,6 +56,10 @@ export function WhatsAppCampaigns(props: Props) {
   const [notice, setNotice] = useState('');
   const [active, setActive] = useState<string | null>(null);
   const [consentBusy, setConsentBusy] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [pendingName, setPendingName] = useState('');
 
   const consent = settings?.campaignConsent ?? {};
@@ -85,6 +89,12 @@ export function WhatsAppCampaigns(props: Props) {
   const current = openCampaign?.recipients.find(recipient => recipient.phone === active) ?? null;
   const nextPending = openCampaign?.recipients.find(recipient => recipient.status === 'pending') ?? null;
 
+  useEffect(() => {
+    if (!imageFile) { setImagePreview(''); return; }
+    const source = URL.createObjectURL(imageFile);
+    setImagePreview(source);
+    return () => URL.revokeObjectURL(source);
+  }, [imageFile]);
   useEffect(() => { setSelected(ids => ids.filter(phone => audience.eligible.some(recipient => recipient.phone === phone))); }, [audience.eligible]);
   useEffect(() => {
     if (!pendingName) return;
@@ -116,14 +126,32 @@ export function WhatsAppCampaigns(props: Props) {
   };
   const startBuild = () => {
     setName(''); setType('offer'); setLink(''); setSelected([]); setNotVisitedMonths(null); setServiceType(''); setSearch('');
+    setImageFile(null); setImageUrl(''); if (imageInputRef.current) imageInputRef.current.value = '';
     setMessage(settings?.templates?.offer ?? extraMessageTemplates.offer.text); setNotice(''); setOpenId(null); setView('build');
   };
+  const chooseImage = (file: File | undefined) => {
+    if (!file) { setImageFile(null); return; }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) {
+      setNotice('اختر صورة JPG أو PNG أو WebP حتى ٢ ميجابايت.'); setImageFile(null);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      return;
+    }
+    setImageFile(file); setImageUrl(''); setNotice('');
+  };
+  const imageDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('تعذّر قراءة الصورة.'));
+    reader.readAsDataURL(file);
+  });
   const saveCampaign = async (start: boolean) => {
     if (!chosen.length || !name.trim() || !message.trim()) { setNotice('اكتب اسم الحملة ونصها وحدد مستلمًا واحدًا على الأقل.'); return; }
     setBusy(true);
     try {
+      const image = imageFile ? await imageDataUrl(imageFile) : '';
       const record: Campaign = {
         id: '', name: name.trim(), type, message, link: link.trim(), status: start ? 'active' : 'draft',
+        ...(image ? { image } : imageUrl ? { imageUrl } : {}),
         createdAt: new Date().toISOString(), createdBy: '',
         audience: { notVisitedMonths, serviceType: serviceType || null },
         recipients: chosen.map(recipient => ({
@@ -186,7 +214,13 @@ export function WhatsAppCampaigns(props: Props) {
       <p className="wa-field-help">المتغيرات المتاحة: {'{patientName}'} و {'{clinicName}'}{type === 'appointmentReminder' ? ' و {date} و {time} من موعد المريض القادم' : ''}.</p>
       <label htmlFor="wa-campaign-link" className="wa-field-label wa-label-icon"><Link size={16} /> رابط اختياري</label>
       <input id="wa-campaign-link" type="url" dir="ltr" value={link} onChange={event => setLink(event.target.value)} placeholder="https://" />
-      <p className="wa-field-help">الصورة لا تُرفق من رابط واتساب؛ استخدم زر مشاركة الصورة داخل نافذة كل مستلم على الهاتف.</p>
+      <div className="wa-image-upload"><div><strong>صورة الحملة</strong><span>اختيارية · JPG أو PNG أو WebP حتى ٢ ميجابايت</span></div>
+        <label className="wa-button wa-button-secondary" htmlFor="wa-campaign-image"><ImagePlus size={16} /> {imageFile || imageUrl ? 'تغيير الصورة' : 'اختيار صورة'}</label>
+        <input ref={imageInputRef} id="wa-campaign-image" type="file" accept="image/png,image/jpeg,image/webp" className="wa-file-input" onChange={event => chooseImage(event.target.files?.[0])} />
+        {(imagePreview || imageUrl) && <div className="wa-attachment-meta"><img className="wa-campaign-thumb" src={imagePreview || imageUrl} alt="صورة الحملة المختارة" /><button type="button" aria-label="إزالة صورة الحملة" onClick={() => { setImageFile(null); setImageUrl(''); if (imageInputRef.current) imageInputRef.current.value = ''; }}><X size={16} /></button></div>}
+      </div>
+      {campaigns.some(campaign => campaign.imageUrl) && <div className="wa-campaign-image-reuse"><span>إعادة استخدام صورة من حملة سابقة</span><div>{campaigns.filter(campaign => campaign.imageUrl).slice(0, 6).map(campaign => <button type="button" key={campaign.id} aria-label={`استخدام صورة ${campaign.name}`} onClick={() => { setImageFile(null); setImageUrl(campaign.imageUrl as string); if (imageInputRef.current) imageInputRef.current.value = ''; }}><img src={campaign.imageUrl} alt="" /></button>)}</div></div>}
+      <p className="wa-field-help">صورة الحملة تُشارك من نافذة كل مستلم عبر قائمة المشاركة على الهاتف؛ رابط واتساب نفسه لا يرفق صورًا.</p>
     </div>
     {notice && <p role="status" className="wa-inline-notice">{notice}</p>}
     <div className="wa-stage-actions"><button type="button" className="wa-button wa-button-plain" onClick={() => setView('list')}><ArrowRight size={17} /> إلغاء</button><button type="button" className="wa-button wa-button-primary" disabled={busy || !chosen.length || !name.trim() || !message.trim()} onClick={() => void saveCampaign(true)}><Send size={17} /> حفظ الحملة وبدء المتابعة ({chosen.length.toLocaleString('ar-EG')})</button></div>
@@ -195,6 +229,7 @@ export function WhatsAppCampaigns(props: Props) {
   const runner = openCampaign && progress ? <div className="wa-campaign-stage">
     <div className="wa-panel-heading"><div><h3>{openCampaign.name}</h3><p>{campaignTypeTitle(openCampaign.type)} · {openCampaign.recipients.length.toLocaleString('ar-EG')} مستلم · لا إرسال تلقائي</p></div><button type="button" className="wa-button wa-button-plain" onClick={() => { setView('list'); setOpenId(null); setActive(null); }}><ArrowRight size={16} /> كل الحملات</button></div>
     <div className="wa-open-progress"><strong>{progress.handled.toLocaleString('ar-EG')} من {progress.total.toLocaleString('ar-EG')}</strong><span>{progress.completionPercent.toLocaleString('ar-EG')}٪ · أُرسل {progress.sent.toLocaleString('ar-EG')} · ردّ {progress.replied.toLocaleString('ar-EG')} · إيقاف {progress.optedOut.toLocaleString('ar-EG')}</span><div className="wa-progress-track" role="progressbar" aria-label="إتمام الحملة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.completionPercent}><span style={{ width: `${progress.completionPercent}%` }} /></div></div>
+    {openCampaign.imageUrl && <div className="wa-campaign-image-reuse"><span>صورة الحملة</span><div><img src={openCampaign.imageUrl} alt="صورة الحملة" className="wa-campaign-thumb" /></div></div>}
     <p className="wa-field-help">«أرسلت يدويًا» تعني أنك أكدت الإرسال بنفسك، وليست تأكيدًا من واتساب على الوصول.</p>
     {nextPending && <button type="button" className="wa-button wa-button-primary wa-open-next" onClick={() => { setActive(nextPending.phone); }}><ExternalLink size={17} /><span>التالي: {nextPending.name}</span></button>}
     <ol className="wa-review-contact-list">{openCampaign.recipients.map(recipient => <li key={recipient.phone} className={`wa-run-row is-${recipient.status}`}>
@@ -206,7 +241,7 @@ export function WhatsAppCampaigns(props: Props) {
     </li>)}</ol>
     {notice && <p role="status" className="wa-inline-notice">{notice}</p>}
     {current && <WhatsAppComposer key={current.phone} campaignRecipient={{ id: current.source === 'patient' ? current.patientIds[0] ?? current.phone : current.phone, name: current.name, mobile: current.phone, source: current.source }} settings={settings} clinicName={clinicName} onAuthorizeSend={props.onAuthorizeSend} cloudActions={props.cloudActions} readSettings={props.readSettings} onClose={() => setActive(null)} campaign={{
-      template: templateFor(openCampaign.type), type: openCampaign.type, message: openCampaign.message, link: openCampaign.link ?? '', attachment: null,
+      template: templateFor(openCampaign.type), type: openCampaign.type, message: openCampaign.message, link: openCampaign.link ?? '', attachment: null, imageUrl: openCampaign.imageUrl,
       appointment: (() => {
         if (openCampaign.type !== 'appointmentReminder' || current.source !== 'patient') return null;
         const today = todayISO();

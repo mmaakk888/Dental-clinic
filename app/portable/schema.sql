@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS dc_campaign_recipients (
  campaign_id VARCHAR(64) NOT NULL, phone VARCHAR(20) NOT NULL, name VARCHAR(200) NOT NULL DEFAULT '',
  source VARCHAR(16) NOT NULL DEFAULT 'patient', file_no VARCHAR(32) NOT NULL DEFAULT '', patient_ids TEXT NULL,
  name_order VARCHAR(200) NOT NULL DEFAULT '', status VARCHAR(16) NOT NULL DEFAULT 'pending',
- recorded_at VARCHAR(30) NULL, recorded_by VARCHAR(64) NULL,
+ recorded_at VARCHAR(30) NULL, recorded_by VARCHAR(64) NULL, image_ref VARCHAR(191) NULL,
  PRIMARY KEY (campaign_id, phone), INDEX idx_campaign_recipient_status(campaign_id,status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS dc_appointments (
