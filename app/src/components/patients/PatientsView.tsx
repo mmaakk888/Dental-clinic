@@ -948,16 +948,19 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                 {duplicateMatches.slice(0, 5).map(match => {
                   const reason = [match.reasons.includes('phone') ? 'نفس الموبايل' : '', match.reasons.includes('name') ? 'اسم قريب' : ''].filter(Boolean).join(' · ');
                   return (
-                    <li key={match.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap sm:gap-3">
-                        <span className="order-1 w-14 shrink-0 rounded-xl bg-white border border-slate-200 py-1.5 text-center">
+                    <li key={match.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-14 shrink-0 rounded-xl bg-white border border-slate-200 py-1.5 text-center">
                           <span className="block text-[9px] font-bold text-slate-500 leading-none">ملف</span>
                           <span className="block text-sm font-black text-slate-900 leading-tight mt-1">{match.id}</span>
                         </span>
-                        <span className="order-2 ms-auto shrink-0 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2.5 py-1 leading-none whitespace-nowrap sm:order-3 sm:ms-0">{reason}</span>
-                        <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:flex-1">
-                          <p className="text-sm font-bold text-slate-900 leading-6 whitespace-nowrap sm:whitespace-normal">{match.name}</p>
-                          <p className="text-[11px] font-semibold text-slate-500 leading-5" dir="ltr" style={{ textAlign: 'right' }}>{match.mobile || 'بدون رقم'}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-slate-900 leading-6 whitespace-nowrap overflow-hidden text-ellipsis">{match.name}</p>
+                          <p className="text-[11px] leading-5 whitespace-nowrap overflow-hidden text-ellipsis">
+                            <span className="font-semibold text-slate-500" dir="ltr">{match.mobile || 'بدون رقم'}</span>
+                            <span className="text-slate-400"> · </span>
+                            <span className="font-medium text-slate-400">{reason}</span>
+                          </p>
                         </div>
                       </div>
                     </li>
