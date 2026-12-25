@@ -204,13 +204,14 @@ test('campaign audience includes patient phones once, preserves file labels and 
   const family = [...patients, patient('402', 'اسم أسرة مختلف', '+201012345678')];
   const aliasContact = { ...contacts[0], id: 'alias', name: 'اسم اتصال لنفس الرقم', mobile: '01012345678' };
   const h = harness(compiled.exports.campaigns, { patients: family, contacts: [...contacts, aliasContact], settings: whatsappSettings, clinicName: 'عيادة اختبار', onSave() {} });
+  h.clickLabel('حملة جديدة');
   const rows = h.elements.filter(item => item.props.className?.startsWith('wa-audience-row'));
   assert.equal(rows.length, 3); assert.match(h.content, /ملفات #401، #402|ملف #409|جهة اتصال بدون ملف/);
   for (const row of rows) {
     const checkbox = all(row).find(item => item.type === 'input' && item.props.type === 'checkbox'); assert.ok(checkbox);
     assert.equal(checkbox.props.disabled, true); assert.equal(checkbox.props.checked, false);
   }
-  h.change(item => item.props['aria-label'] === 'بحث المستلمين للحملة', 'اسم أسرة مختلف');
+  h.change(item => item.props['aria-label'] === 'بحث المستلمين', 'اسم أسرة مختلف');
   assert.equal(h.elements.filter(item => item.props.className?.startsWith('wa-audience-row')).length, 1);
   assert.deepEqual(whatsappSettings.campaignConsent, {});
 });

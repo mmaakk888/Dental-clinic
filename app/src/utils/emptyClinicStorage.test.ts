@@ -18,7 +18,7 @@ installAdapter();
 
 const operationalKeys = [
   'dental_patients_v2', 'dental_contacts', 'dental_appointments_v2', 'dental_labs_v2',
-  'dental_lab_cases_v2', 'dental_expenses_v2', 'dental_material_usages_v1',
+  'dental_lab_cases_v2', 'dental_expenses_v2', 'dental_material_usages_v1', 'dental_campaigns_v1',
 ] as const;
 const operationalSections = ['patients', 'contacts', 'appointments', 'labs', 'labCases', 'expenses', 'materialUsages'] as const;
 
@@ -82,7 +82,7 @@ test('changing operational defaults does not delete or replace existing saved re
   assert.deepEqual(local, before, 'reads never perform an implicit demo purge');
 });
 
-test('explicit empty clinic writes seven arrays, clears dependent lab routing and preserves other config/session', () => {
+test('explicit empty clinic writes every operational array, clears dependent lab routing and preserves other config/session', () => {
   resetSyntheticStorage();
   Storage.saveBackupConfirmed(syntheticSnapshot());
   const preserved = {
@@ -116,11 +116,11 @@ test('explicit empty clinic writes seven arrays, clears dependent lab routing an
       if (!operationalKeys.includes(key as typeof operationalKeys[number])) assert.equal(local.get(key), value, key);
     }
     assert.deepEqual(Storage.getProstheticRouting(), { defaultLabs: {}, overrides: [] });
-    assert.equal(local.size, new Set([...before.keys(), PROSTHETIC_ROUTING_STORAGE_KEY]).size);
+    assert.equal(local.size, new Set([...before.keys(), PROSTHETIC_ROUTING_STORAGE_KEY, 'dental_campaigns_v1']).size);
     assert.deepEqual(session, beforeSession);
     for (const value of Object.values(readOperationalLists())) assert.deepEqual(value, []);
     assert.deepEqual(Storage.getLabsFresh(), []);
-    assert.deepEqual(Storage.getDomainData(), { patients: [], contacts: [], appointments: [], labCases: [], expenses: [], materialUsages: [] });
+    assert.deepEqual(Storage.getDomainData(), { patients: [], contacts: [], appointments: [], labCases: [], expenses: [], materialUsages: [], campaigns: [] });
   } finally { installAdapter(); }
 });
 

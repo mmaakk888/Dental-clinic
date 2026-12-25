@@ -250,7 +250,7 @@ function clearOperationalDataConfirmed(): void {
     [KEYS.PATIENTS, [] as Patient[]], [KEYS.CONTACTS, [] as ClinicContact[]],
     [KEYS.APPOINTMENTS, [] as Appointment[]], [KEYS.LABS, [] as Lab[]],
     [KEYS.LAB_CASES, [] as LabCase[]], [KEYS.EXPENSES, [] as Expense[]],
-    [KEYS.MATERIAL_USAGES, [] as MaterialUsage[]],
+    [KEYS.MATERIAL_USAGES, [] as MaterialUsage[]], [KEYS.CAMPAIGNS, [] as Campaign[]],
     // Defaults cannot point to laboratories removed by this explicit reset.
     [KEYS.PROSTHETIC_ROUTING, cloneProstheticRouting()],
   ], 'لم تكتمل بداية العيادة الفارغة؛ راجع مساحة التخزين ثم أعد المحاولة.');

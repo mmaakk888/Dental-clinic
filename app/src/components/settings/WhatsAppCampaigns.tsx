@@ -3,7 +3,7 @@ import { ArrowRight, ExternalLink, Filter, Info, Link, Plus, Search, Send, Users
 import { Appointment, Campaign, CampaignRecipientStatus, CampaignType, ClinicContact, Patient, WhatsappSettings } from '../../types';
 import { extraMessageTemplates } from '../../utils/whatsappUtils';
 import { matchesCampaignRecipient } from '../../utils/campaigns';
-import { CAMPAIGN_TYPES, campaignAudience, campaignFilterIsActive, campaignProgress, campaignRecipientEligible, campaignTypeTitle } from '../../utils/campaignAudience';
+import { CAMPAIGN_TYPES, campaignAudience, campaignClinicalFacts, campaignProgress, campaignRecipientEligible, campaignRecipientMatchesAudience, campaignTypeTitle } from '../../utils/campaignAudience';
 import { WhatsAppComposer } from '../patient/WhatsAppComposer';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import type { WhatsAppSendAuthorization, ProtectedWhatsAppActions } from '../../utils/whatsappSafety';
@@ -39,13 +39,13 @@ const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cair
 const templateFor = (type: CampaignType) => CAMPAIGN_TYPES.find(item => item.key === type)?.template ?? 'greeting';
 
 export function WhatsAppCampaigns(props: Props) {
-  const { patients, contacts = [], appointments = [], settings, campaigns, clinicName, onSave, onSaveCampaign, onRecordRecipient, onArchiveCampaign } = props;
+  const { patients, contacts = [], appointments = [], settings, campaigns = [], clinicName, onSave, onSaveCampaign, onRecordRecipient, onArchiveCampaign } = props;
   const { askConfirm } = useToastAndConfirm();
   const [view, setView] = useState<View>('list');
   const [openId, setOpenId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState<CampaignType>('offer');
-  const [message, setMessage] = useState(settings.templates.offer ?? extraMessageTemplates.offer.text);
+  const [message, setMessage] = useState(settings?.templates?.offer ?? extraMessageTemplates.offer.text);
   const [link, setLink] = useState('');
   const [notVisitedMonths, setNotVisitedMonths] = useState<number | null>(null);
   const [serviceType, setServiceType] = useState('');
@@ -58,8 +58,8 @@ export function WhatsAppCampaigns(props: Props) {
   const [consentBusy, setConsentBusy] = useState(false);
   const [pendingName, setPendingName] = useState('');
 
-  const consent = settings.campaignConsent ?? {};
-  const optOut = settings.messageOptOut ?? {};
+  const consent = settings?.campaignConsent ?? {};
+  const optOut = settings?.messageOptOut ?? {};
   const serviceNames = useMemo(() => {
     const names = new Set<string>();
     for (const patient of patients) for (const session of patient.sessions ?? []) {
@@ -75,7 +75,10 @@ export function WhatsAppCampaigns(props: Props) {
     today: todayISO()
   }), [patients, contacts, consent, optOut, type, notVisitedMonths, serviceType]);
 
-  const listed = audience.eligible.filter(recipient => matchesCampaignRecipient(recipient, search));
+  const clinicalFacts = useMemo(() => campaignClinicalFacts(patients), [patients]);
+  // Everyone in the filter stays visible so consent can be recorded; only eligible numbers can be picked.
+  const listed = audience.recipients.filter(recipient => matchesCampaignRecipient(recipient, search)
+    && campaignRecipientMatchesAudience(recipient, clinicalFacts, { notVisitedMonths, serviceType }, todayISO()));
   const chosen = audience.eligible.filter(recipient => selected.includes(recipient.phone));
   const openCampaign = campaigns.find(campaign => campaign.id === openId) ?? null;
   const progress = openCampaign ? campaignProgress(openCampaign.recipients) : null;
@@ -96,7 +99,7 @@ export function WhatsAppCampaigns(props: Props) {
 
   const pickType = (next: CampaignType) => {
     setType(next);
-    setMessage(settings.templates[templateFor(next) as keyof typeof settings.templates] ?? extraMessageTemplates[templateFor(next) as keyof typeof extraMessageTemplates]?.text ?? '');
+    setMessage(settings?.templates?.[templateFor(next) as keyof typeof settings.templates] ?? extraMessageTemplates[templateFor(next) as keyof typeof extraMessageTemplates]?.text ?? '');
     setSelected([]); setNotice('');
   };
   const updateConsent = async (phone: string, value: string) => {
@@ -113,7 +116,7 @@ export function WhatsAppCampaigns(props: Props) {
   };
   const startBuild = () => {
     setName(''); setType('offer'); setLink(''); setSelected([]); setNotVisitedMonths(null); setServiceType(''); setSearch('');
-    setMessage(settings.templates.offer ?? extraMessageTemplates.offer.text); setNotice(''); setOpenId(null); setView('build');
+    setMessage(settings?.templates?.offer ?? extraMessageTemplates.offer.text); setNotice(''); setOpenId(null); setView('build');
   };
   const saveCampaign = async (start: boolean) => {
     if (!chosen.length || !name.trim() || !message.trim()) { setNotice('اكتب اسم الحملة ونصها وحدد مستلمًا واحدًا على الأقل.'); return; }
