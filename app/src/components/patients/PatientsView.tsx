@@ -29,6 +29,7 @@ import { useConfirmedAction } from '../common/useConfirmedAction';
 import { canPerformAction } from '../../utils/rbac';
 import { EmptyState } from '../common/EmptyState';
 import { getPatientFinancialSummary } from '../../utils/financials';
+import { describePatientDuplicate, findPatientDuplicates } from '../../utils/patientDuplicates';
 import { cleanEgyptianPhone, getWhatsAppUrl as buildWhatsAppUrl } from '../../utils/whatsappUtils';
 import { appointmentTimeMinutes, findAppointmentConflicts, isValidAppointmentDate } from '../appointments/appointmentScheduling';
 import { createPatientDirectoryIndex, normalizeDirectoryDigits, searchPatientDirectory, type PatientDirectorySort } from '../../utils/patientDirectory';
@@ -239,7 +240,7 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
 
     const todayStr = clinicToday();
 
-    void run(async () => { const actualFileNo = await onSavePatient({
+    const savePatientRecord = () => { void run(async () => { const actualFileNo = await onSavePatient({
       id: savedFileNo,
       name: name.trim(),
       mobile: savedMobile,
@@ -253,7 +254,22 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
     setIsModalOpen(false);
     showToast(editingPatient ? 'تم تحديث بيانات الحالة بنجاح' : 'تم حفظ الحالة والدخول للملف مباشرة', 'success');
     onSelectPatient(typeof actualFileNo === 'string' ? actualFileNo : savedFileNo, 'patients');
-    });
+    }); };
+    // A warning only: a similar file never blocks saving, merges, or changes any file number.
+    if (!editingPatient) {
+      const duplicates = findPatientDuplicates(patients, { name: name.trim(), mobile: savedMobile });
+      if (duplicates.length) {
+        askConfirm({
+          title: 'فيه ملف مشابه بالفعل',
+          message: `${duplicates.slice(0, 3).map(describePatientDuplicate).join('\n')}${duplicates.length > 3 ? `\nو${duplicates.length - 3} ملف آخر مشابه.` : ''}\n\nلو أكملت، هيتعمل ملف جديد برقم جديد. مفيش دمج ولا تغيير في أرقام الملفات القديمة.`,
+          confirmLabel: 'إنشاء ملف جديد',
+          tone: 'warning',
+          onConfirm: savePatientRecord
+        });
+        return;
+      }
+    }
+    savePatientRecord();
   };
 
   useEffect(() => { onEditorChange?.(isModalOpen || !!quickApptPatient); return () => onEditorChange?.(false); }, [isModalOpen, quickApptPatient, onEditorChange]);
