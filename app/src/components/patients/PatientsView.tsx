@@ -21,15 +21,14 @@ import {
   Microscope,
   CreditCard,
   SlidersHorizontal,
-  ChevronDown
-} from 'lucide-react';
+  ChevronDown, Users } from 'lucide-react';
 import { Patient, NavigationOrigin, Appointment, LabCase, User, ClinicContact } from '../../types';
 import { useToastAndConfirm } from '../common/ToastAndConfirm';
 import { useConfirmedAction } from '../common/useConfirmedAction';
 import { canPerformAction } from '../../utils/rbac';
 import { EmptyState } from '../common/EmptyState';
 import { getPatientFinancialSummary } from '../../utils/financials';
-import { describePatientDuplicate, findPatientDuplicates } from '../../utils/patientDuplicates';
+import { findPatientDuplicates, type PatientDuplicateMatch } from '../../utils/patientDuplicates';
 import { cleanEgyptianPhone, getWhatsAppUrl as buildWhatsAppUrl } from '../../utils/whatsappUtils';
 import { appointmentTimeMinutes, findAppointmentConflicts, isValidAppointmentDate } from '../appointments/appointmentScheduling';
 import { createPatientDirectoryIndex, normalizeDirectoryDigits, searchPatientDirectory, type PatientDirectorySort } from '../../utils/patientDirectory';
@@ -123,6 +122,8 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
 
   // Modals & Bottom Sheets State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<PatientDuplicateMatch[] | null>(null);
+  const [pendingSave, setPendingSave] = useState<null | (() => void)>(null);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
 
   // Bound mounted cards; reveal more explicitly instead of mounting the full directory.
@@ -259,13 +260,8 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
     if (!editingPatient) {
       const duplicates = findPatientDuplicates(patients, { name: name.trim(), mobile: savedMobile });
       if (duplicates.length) {
-        askConfirm({
-          title: 'فيه ملف مشابه بالفعل',
-          message: `${duplicates.slice(0, 3).map(describePatientDuplicate).join('\n')}${duplicates.length > 3 ? `\nو${duplicates.length - 3} ملف آخر مشابه.` : ''}\n\nلو أكملت، هيتعمل ملف جديد برقم جديد. مفيش دمج ولا تغيير في أرقام الملفات القديمة.`,
-          confirmLabel: 'إنشاء ملف جديد',
-          tone: 'warning',
-          onConfirm: savePatientRecord
-        });
+        setPendingSave(() => savePatientRecord);
+        setDuplicateMatches(duplicates);
         return;
       }
     }
@@ -932,6 +928,46 @@ export const PatientsView: React.FC<PatientsViewProps> = React.memo(({
                 </button>
               </div>
             </fieldset></form>
+          </div>
+        </div>
+      )}
+
+
+      {duplicateMatches && (
+        <div className="clinic-modal-overlay fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="duplicate-title">
+          <div className="clinic-modal-panel w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[85dvh] overflow-y-auto">
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><Users className="w-5 h-5" /></span>
+                <div className="min-w-0">
+                  <h2 id="duplicate-title" className="text-base sm:text-lg font-black text-slate-900">فيه ملف قريب من ده</h2>
+                  <p className="text-xs sm:text-sm text-slate-600 font-medium leading-6 mt-1">راجع الملفات دي قبل ما تكمل. لو المريض مختلف، كمّل عادي — هيتعمل ملف جديد برقم جديد، ومفيش أي دمج أو تغيير في أرقام الملفات.</p>
+                </div>
+              </div>
+              <ul className="space-y-2">
+                {duplicateMatches.slice(0, 5).map(match => (
+                  <li key={match.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                    <span className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0">
+                      <small className="text-[9px] text-slate-500 font-bold leading-none">ملف</small>
+                      <strong className="text-sm font-black text-slate-900 leading-tight">{match.id}</strong>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <strong className="block text-sm font-bold text-slate-900 truncate">{match.name}</strong>
+                      <small className="block text-[11px] text-slate-500 font-bold" dir="ltr">{match.mobile || 'بدون رقم'}</small>
+                    </span>
+                    <span className="flex flex-col items-end gap-1 shrink-0">
+                      {match.reasons.includes('phone') && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">نفس الموبايل</span>}
+                      {match.reasons.includes('name') && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">اسم قريب</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {duplicateMatches.length > 5 && <p className="text-[11px] text-slate-500 font-bold">و{duplicateMatches.length - 5} ملف آخر مشابه.</p>}
+              <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+                <button type="button" className="flex-1 min-h-[48px] rounded-xl bg-slate-100 text-slate-700 text-sm font-bold" onClick={() => { setDuplicateMatches(null); setPendingSave(null); }}>إلغاء</button>
+                <button type="button" className="flex-1 min-h-[48px] rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold shadow-md shadow-purple-900/20" onClick={() => { const proceed = pendingSave; setDuplicateMatches(null); setPendingSave(null); proceed?.(); }}>إنشاء ملف جديد</button>
+              </div>
+            </div>
           </div>
         </div>
       )}
