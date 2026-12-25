@@ -47,9 +47,10 @@
 .patient-file-clinical-strip svg { width: 15px; height: 15px; }
 .patient-file-clinical-strip strong { color: #26444c; font-variant-numeric: tabular-nums; }
 .patient-file-clinical-strip .patient-file-note { flex-basis: 100%; align-items: start; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 5em; overflow-y: auto; line-height: 1.8; }
-.patient-file-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 5px; background: #f0f4f5; border: 1px solid #e0e8eb; border-radius: 16px; }
-.patient-file-tabs button { min-width: 0; min-height: 46px; padding: 9px 6px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid transparent; border-radius: 11px; font-size: 13px; font-weight: 800; cursor: pointer; color: #526b75; }
-.patient-file-tabs svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.patient-file-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 5px; background: #f0f4f5; border: 1px solid #e0e8eb; border-radius: 16px; }
+.patient-file-tabs button:last-child { grid-column: span 2; }
+.patient-file-tabs button { min-width: 0; min-height: 46px; padding: 9px 4px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid transparent; border-radius: 11px; font-size: 12px; font-weight: 800; cursor: pointer; color: #526b75; white-space: nowrap; }
+.patient-file-tabs svg { width: 18px; height: 18px; stroke-width: 1.8; flex-shrink: 0; }
 .patient-file-tabs [aria-pressed="true"] { background: #165954; color: #fff; border-color: #165954; box-shadow: 0 2px 4px #193d4210; }
 .patient-file :is(button, a):focus-visible { outline: 3px solid #148577; outline-offset: 3px; }
 .patient-file-content-shell, .patient-file-content { min-width: 0; }
