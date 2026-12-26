@@ -832,7 +832,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
                 setSectionTarget(tab.key);
                 document.getElementById(`pf-sec-${tab.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}>
-              {tab.icon}<span>{tab.label}</span>
+              {tab.icon}<span>{tab.label.split(' ')[0]}{tab.label.includes(' ') ? <><br />{tab.label.split(' ').slice(1).join(' ')}</> : null}</span>
             </button>
           ))}
         </nav>
@@ -844,7 +844,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
               aria-pressed={activeTab === tab.key}
               aria-controls="patient-file-content"
               onClick={() => setActiveTab(tab.key)}>
-              {tab.icon}<span>{tab.label}</span>
+              {tab.icon}<span>{tab.label.split(' ')[0]}{tab.label.includes(' ') ? <><br />{tab.label.split(' ').slice(1).join(' ')}</> : null}</span>
             </button>
           ))}
         </nav>
