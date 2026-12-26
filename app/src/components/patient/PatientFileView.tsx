@@ -158,7 +158,15 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
     : patient.gender === 'male' || patient.gender === 'ذكر' ? 'ذكر' : '';
 
   // Primary Active Tab State
-  const [activeTab, setActiveTab] = useState<'info' | 'chart' | 'care' | 'rx'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'chart' | 'care' | 'rx'>('care');
+  const variant = (() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get('pf');
+      return v === 'b' || v === 'c' ? v : 'a';
+    } catch { return 'a'; }
+  })();
+  const isSectioned = variant === 'c';
+  const [sectionTarget, setSectionTarget] = useState<'info' | 'chart' | 'care' | 'rx'>('care');
 
   // Selected Tooth State (shared between ToothChart & SelectedToothPanel & Bottom Action Bar)
   const [selectedToothId, setSelectedToothId] = useState<string | null>(null);
@@ -751,14 +759,14 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
   const toothTabIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5c-2-2-6-2-7 1-1 4 1 6 2 11 .5 3 2 4 3 0l1-4c.3-1 1.7-1 2 0l1 4c1 4 2.5 3 3 0 1-5 3-7 2-11-1-3-5-3-7-1Z" /><path d="M9 4c1 1.5 3 2 5 2" /></svg>;
 
   const fileTabs: { key: typeof activeTab; label: string; icon: React.ReactNode }[] = [
+    { key: 'care', label: 'العلاج والحساب', icon: <Wallet aria-hidden="true" /> },
     { key: 'info', label: 'البيانات الأساسية', icon: <UserCheck aria-hidden="true" /> },
     { key: 'chart', label: 'مخطط الأسنان', icon: toothTabIcon },
-    { key: 'care', label: 'العلاج والحساب', icon: <Wallet aria-hidden="true" /> },
     { key: 'rx', label: 'الوصفات والمواعيد', icon: <Calendar aria-hidden="true" /> },
   ];
 
   return (
-    <div className="patient-file font-tajawal antialiased text-slate-800" dir="rtl">
+    <div className={`patient-file patient-file--${variant} font-tajawal antialiased text-slate-800`} dir="rtl">
       {canEditPatients && isProstheticOpen && onSaveProstheticOrder && <ProstheticOrderForm patient={patient} labs={labs} routing={prostheticRouting} showLabCost={showLabCost} crownPrices={crownPrices} examinationFee={configuredExamFee} initialToothId={prostheticTooth} canRegisterPayment={canRegisterPayment} onSave={onSaveProstheticOrder} onClose={() => setIsProstheticOpen(false)} />}
       {canUseWhatsApp && isWhatsAppOpen && <WhatsAppComposer key={patient.id} patient={patient} appointments={appointments} settings={whatsappSettings} clinicName={clinicName} canViewPatientFinance={canRevealRemainingBalance} onAuthorizeSend={onAuthorizeWhatsappSend} readSettings={readWhatsappSettings} cloudActions={cloudWhatsAppActions} onClose={() => setIsWhatsAppOpen(false)} />}
 
@@ -815,23 +823,38 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
         {patient.notes?.trim() && <span className="patient-file-note"><FileText aria-hidden="true" />{patient.notes}</span>}
       </div>
 
-      <nav className="patient-file-tabs" aria-label="أقسام ملف المريض">
-        {fileTabs.map(tab => (
-          <button type="button" key={tab.key}
-            className="patient-file-tab"
-            aria-pressed={activeTab === tab.key}
-            aria-controls="patient-file-content"
-            onClick={() => setActiveTab(tab.key)}>
-            {tab.icon}<span>{tab.label}</span>
-          </button>
-        ))}
-      </nav>
+      {isSectioned ? (
+        <nav className="pf-section-nav" aria-label="أقسام ملف المريض">
+          {fileTabs.map(tab => (
+            <button type="button" key={tab.key}
+              aria-pressed={sectionTarget === tab.key}
+              onClick={() => {
+                setSectionTarget(tab.key);
+                document.getElementById(`pf-sec-${tab.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}>
+              {tab.icon}<span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <nav className="patient-file-tabs" aria-label="أقسام ملف المريض">
+          {fileTabs.map(tab => (
+            <button type="button" key={tab.key}
+              className="patient-file-tab"
+              aria-pressed={activeTab === tab.key}
+              aria-controls="patient-file-content"
+              onClick={() => setActiveTab(tab.key)}>
+              {tab.icon}<span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className="patient-file-content-shell">
         <div id="patient-file-content" className="patient-file-content">
           {/* 5.1 Tooth Chart Tab & Selected Tooth Card */}
-          {activeTab === 'chart' && (
-            <div className={`patient-file-chart-layout${selectedToothId ? ' patient-file-chart-layout--selected' : ''}`}>
+          {(isSectioned || activeTab === 'chart') && (
+            <div id="pf-sec-chart" className={`pf-block pf-block--chart patient-file-chart-layout${selectedToothId ? ' patient-file-chart-layout--selected' : ''}`}>
               <ToothChart
                 patient={patient}
                 onOpenAddSessionModal={handleOpenToothSheet}
@@ -938,8 +961,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.2 Sessions Timeline Tab */}
-          {activeTab === 'care' && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
+          {(isSectioned || activeTab === 'care') && (
+            <div id="pf-sec-care" className="pf-block pf-block--sessions bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
                   <History className="w-5 h-5 text-[#0f3d3e]" />
@@ -1088,7 +1111,7 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.5 Prescription & Instructions Tab */}
-          {canUseRx && <div hidden={activeTab!=='rx'}>
+          {canUseRx && <div id="pf-sec-rx" className="pf-block pf-block--rx" hidden={!isSectioned && activeTab!=='rx'}>
             <PrescriptionAndInstructionsView
               patient={patient}
               clinicName={clinicName}
@@ -1107,8 +1130,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           </div>}
 
           {/* 5.3 Appointments Tab */}
-          {activeTab === 'rx' && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
+          {(isSectioned || activeTab === 'rx') && (
+            <div className="pf-block pf-block--appointments bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-[#0f3d3e]" />
@@ -1246,8 +1269,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.4 Financial Summary Tab */}
-          {activeTab === 'care' && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
+          {(isSectioned || activeTab === 'care') && (
+            <div className="pf-block pf-block--finance bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
                   <Banknote className="w-5 h-5 text-[#0f3d3e]" />
@@ -1304,8 +1327,8 @@ export const PatientFileView: React.FC<PatientFileViewProps> = React.memo(({
           )}
 
           {/* 5.6 Info & Demographics Tab */}
-          {activeTab === 'info' && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
+          {(isSectioned || activeTab === 'info') && (
+            <div id="pf-sec-info" className="pf-block pf-block--info bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
               <h3 className="text-base font-black text-[#0f3d3e] flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-[#0f3d3e]" aria-hidden="true" />
                 <span>البيانات الأساسية والتواصل</span>

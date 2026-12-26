@@ -57,7 +57,34 @@
 .patient-file :is(button, a):focus-visible { outline: 3px solid #148577; outline-offset: 3px; }
 .patient-file-content-shell, .patient-file-content { min-width: 0; }
 .patient-file-content > * { min-width: 0; }
-.patient-file-content > * + * { margin-top: 16px; }
+.patient-file-content { display: flex; flex-direction: column; gap: 16px; }
+.pf-block { min-width: 0; }
+/* Direction A: minimal underline tabs, no outer card chrome */
+.patient-file--a .patient-file-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; background: transparent; border: 0; border-bottom: 1px solid #e3eaec; border-radius: 0; }
+.patient-file--a .patient-file-tab { grid-column: auto; min-height: 46px; flex-direction: column; gap: 0; padding: 10px 4px; border: 0; border-radius: 0; background: transparent; color: #62787f; font-size: 11.5px; font-weight: 700; line-height: 1.3; position: relative; }
+.patient-file--a .patient-file-tab span { min-height: 0; }
+.patient-file--a .patient-file-tab svg { display: none; }
+.patient-file--a .patient-file-tab[aria-pressed="true"] { background: transparent; color: #165954; box-shadow: none; }
+.patient-file--a .patient-file-tab[aria-pressed="true"]::after { content: ''; position: absolute; inset-inline: 14px; bottom: -1px; height: 2px; border-radius: 2px; background: #165954; }
+.patient-file--a .pf-block { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding-inline: 0 !important; }
+/* Direction B: segmented pill control, cards inside */
+.patient-file--b .patient-file-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e8eff0; border: 1px solid #dde7e9; border-radius: 999px; }
+.patient-file--b .patient-file-tab { grid-column: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 7px 3px; border-radius: 999px; background: transparent; color: #5c727a; font-size: 11px; font-weight: 800; line-height: 1.25; }
+.patient-file--b .patient-file-tab span { min-height: 0; }
+.patient-file--b .patient-file-tab svg { width: 16px; height: 16px; }
+.patient-file--b .patient-file-tab[aria-pressed="true"] { background: #ffffff; color: #165954; border-color: #ffffff; box-shadow: 0 1px 4px #10282d24; }
+/* Direction C: one page with a sticky section nav */
+.pf-section-nav { position: sticky; top: 8px; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px; background: #ffffff; border: 1px solid #e0e8eb; border-radius: 14px; box-shadow: 0 6px 18px #10282d14; }
+.pf-section-nav button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #5c727a; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.pf-section-nav button svg { width: 17px; height: 17px; flex-shrink: 0; }
+.pf-section-nav button[aria-pressed="true"] { background: #165954; border-color: #165954; color: #ffffff; }
+.patient-file--c .pf-block { scroll-margin-top: 86px; }
+.patient-file--c .pf-block--sessions { order: 1; }
+.patient-file--c .pf-block--finance { order: 2; }
+.patient-file--c .pf-block--info { order: 3; }
+.patient-file--c .pf-block--chart { order: 4; }
+.patient-file--c .pf-block--rx { order: 5; }
+.patient-file--c .pf-block--appointments { order: 6; }
 .patient-service-tooth-picker { min-width: 0; border: 1px solid #dce8e5; border-radius: 12px; padding: 8px; background: #fbfdfc; }
 .patient-service-tooth-picker > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 5px; cursor: pointer; color: #315b58; font-size: 13px; font-weight: 800; }
 .patient-service-tooth-picker > summary > span:last-child { color: #168071; font-size: 11px; }
